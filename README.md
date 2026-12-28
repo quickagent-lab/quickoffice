@@ -25,10 +25,10 @@
 
 ### Pure-Rust Document Engines Powering QuickAgent's Native Visual Studios
 
-| Word Studio (`.docx` · `rust-docx`) | Excel Studio (`.xlsx` · `excel-editor-engine`) |
+| Word Studio (`.docx` · `rust-docx` + Typst PDF) | Excel Studio (`.xlsx` · `excel-editor-engine`) |
 | :---: | :---: |
 | ![Word Studio](assets/showcase/word_studio.png) | ![Excel Studio](assets/showcase/excel_studio.png) |
-| **PowerPoint Studio (`.pptx` · `rust-pptx` + SVG-to-PPTX)** | **PDF Studio (`.pdf` · `rust-pdf`)** |
+| **PowerPoint Studio (`.pptx` · `rust-pptx` + SVG Compiler)** | **PDF Studio (`.pdf` · `rust-pdf` · Eye-Care & Multi-View)** |
 | ![PowerPoint Studio](assets/showcase/ppt_studio.png) | ![PDF Studio](assets/showcase/pdf_studio.png) |
 
 ---
@@ -42,7 +42,7 @@ Most AI "office" integrations either require installing 1 GB+ of LibreOffice / M
 | Capability | Traditional Python / LibreOffice Scripts | **QuickOffice (Pure Rust)** |
 | --- | --- | --- |
 | **Runtime Dependencies** | Python + venv + LibreOffice + fragile COM/UNO bridges | **Single native binary** (Windows / macOS / Linux), zero Python, zero Office/LibreOffice |
-| **Word (`.docx`)** | Overwrites whole file, destroys styles/tables/comments | **Surgical block & table editing**: outline, block replace/insert/delete, formatting, page setup, TOC, comments, images |
+| **Word (`.docx` + PDF)** | Overwrites whole file, destroys styles/tables/comments | **Surgical block & table editing + Typst/XeLaTeX PDF export (`word__export_typeset_pdf`)**: cell `valign`, `keepTogether` cross-page header repeat, dynamic `toc` blocks, headers/footers/watermarks, comments & images |
 | **Excel (`.xlsx`)** | Separate read/write hacks, stale formula caches | **Live formula recalculation**, range read/write, styling, sorting, fill-down, search/replace, auto-fit columns, multi-sheet ops |
 | **PowerPoint (`.pptx`)** | Ugly default boxes or uneditable raster PNG slides | **Signature SVG → Native Editable PPTX compiler (`ppt__compose_svg`)** + full shape/table/theme/slide editing |
 | **PDF (`.pdf`)** | Heavy external tools (`pdftk` / `poppler` / `ghostscript`) | **Pure-Rust inspect, text search, merge, split, rotate/delete, annotations, watermarks, page numbers & metadata** |

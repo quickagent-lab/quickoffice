@@ -25,10 +25,10 @@
 
 ### 底层引擎直驱 QuickAgent 原生桌面四大办公工作台
 
-| Word 文档工作台（`.docx` · `rust-docx`） | Excel 表格工作台（`.xlsx` · `excel-editor-engine`） |
+| Word 文档工作台（`.docx` · 上下文表格栏 + Typst 导出 PDF） | Excel 表格工作台（`.xlsx` · 格式刷 / 实时公式 / 条件色阶） |
 | :---: | :---: |
 | ![Word 文档工作台](assets/showcase/word_studio.png) | ![Excel 表格工作台](assets/showcase/excel_studio.png) |
-| **PPT 演示工作台（`.pptx` · `rust-pptx` + SVG 直编）** | **PDF 阅读与批注工作台（`.pdf` · `rust-pdf`）** |
+| **PPT 演示工作台（`.pptx` · 参考线 / 格式刷 / SVG 直编）** | **PDF 阅读与批注工作台（`.pdf` · 单页/连续/双页/护眼）** |
 | ![PPT 演示工作台](assets/showcase/ppt_studio.png) | ![PDF 阅读与批注工作台](assets/showcase/pdf_studio.png) |
 
 ---
@@ -39,7 +39,7 @@
 
 **QuickOffice** 把 4 套自研纯 Rust 办公引擎 + 嵌入式 JS-VM 打包进**单个零依赖二进制**：
 
-- **Word（`.docx`）**：大纲读取、块级精准替换/插删、表格单元格编辑、搜索替换、样式排版、页边距、目录 TOC、批注与插图，不毁原文档格式。
+- **Word（`.docx` + Typst/XeLaTeX 排版 PDF）**：大纲读取、块级精准替换/插删、单元格 `valign` 垂直对齐、小表防跨页 / 长表自动重复表头、正文流动态 `toc` 目录块、页眉页脚水印，支持 **`word__export_typeset_pdf`** ~0.3s 极速输出印刷级 PDF。
 - **Excel（`.xlsx`）**：多表检视、区域读写、**实时公式重算**、单元格样式、排序、向下填充、自动列宽、行列与工作表管理。
 - **PowerPoint（`.pptx`）**：独门绝技 **SVG 直编译为 100% 原生可编辑 PPTX（`ppt__compose_svg`）**——AI 写矢量卡片/图表/时间轴 SVG，直接生成可在 PowerPoint / WPS 里任意拖拽改字的原生形状与文本框（绝非死图片！），同时支持逐页增删改、表格与主题切换。
 - **PDF（`.pdf`）**：纯 Rust 检视、分页提取、全文检索、合并、拆分、删页旋转、批注、水印、页码与元数据编辑。
