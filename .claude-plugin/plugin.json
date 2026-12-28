@@ -1,0 +1,21 @@
+{
+  "name": "quickoffice",
+  "version": "0.1.0",
+  "description": "Pure-Rust, zero-Office/LibreOffice/Python AI Word, Excel, PowerPoint (SVG-to-PPTX) & PDF engine (MCP + CLI + JS-VM)",
+  "author": {
+    "name": "QuickAgent Lab",
+    "url": "https://github.com/quickagent-lab/quickoffice"
+  },
+  "homepage": "https://github.com/quickagent-lab/quickoffice",
+  "repository": "https://github.com/quickagent-lab/quickoffice",
+  "license": "Apache-2.0",
+  "skills": [
+    "skills/quickoffice"
+  ],
+  "mcpServers": {
+    "quickoffice": {
+      "command": "quickoffice",
+      "args": ["mcp"]
+    }
+  }
+}

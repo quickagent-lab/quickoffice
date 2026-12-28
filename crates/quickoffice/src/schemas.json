@@ -1,0 +1,3488 @@
+[
+  {
+    "name": "word__get_outline",
+    "description": "分页读取 Word 的标题大纲和全篇字数、块数、表格数。",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string",
+          "description": "工作区内的 .docx 路径，优先使用相对路径"
+        },
+        "start_index": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "分页起始索引（从 0 开始）"
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500,
+          "default": 50
+        },
+        "fragment_offset": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "仅在上页返回 next_fragment_offset 时，按该字节偏移续读同一项"
+        }
+      },
+      "required": [
+        "path"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "word__read_blocks",
+    "description": "分页读取 Word 结构化块。超长项返回 fragment.text；按 next_fragment_offset 续读并拼接为 JSON。",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string",
+          "description": "工作区内的 .docx 路径，优先使用相对路径"
+        },
+        "start_index": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "分页起始索引（从 0 开始）"
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500,
+          "default": 50
+        },
+        "fragment_offset": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "仅在上页返回 next_fragment_offset 时，按该字节偏移续读同一项"
+        },
+        "block_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        }
+      },
+      "required": [
+        "path"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "word__replace_block",
+    "description": "按 ID 替换正文、标题或列表项的文字和样式，保留块的类型。",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string",
+          "description": "工作区内的 .docx 路径，优先使用相对路径"
+        },
+        "block_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "text": {
+          "type": "string",
+          "description": "与 runs 二选一；采用原先首个文字片段的样式"
+        },
+        "runs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "text": {
+                "type": "string"
+              },
+              "bold": {
+                "type": "boolean",
+                "default": false
+              },
+              "italic": {
+                "type": "boolean",
+                "default": false
+              },
+              "underline": {
+                "type": "boolean",
+                "default": false
+              },
+              "strike": {
+                "type": "boolean",
+                "default": false
+              },
+              "color": {
+                "type": "string",
+                "pattern": "^#[0-9a-fA-F]{6}$"
+              },
+              "fontSizePt": {
+                "type": "number",
+                "minimum": 1,
+                "maximum": 1638,
+                "multipleOf": 0.5
+              },
+              "fontFamily": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "text"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "path",
+        "block_id"
+      ],
+      "additionalProperties": false,
+      "oneOf": [
+        {
+          "required": [
+            "text"
+          ]
+        },
+        {
+          "required": [
+            "runs"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "word__insert_blocks",
+    "description": "在目标块后插入结构化块。未指定 after_block_id 或传入 null 时插在文首。",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string",
+          "description": "工作区内的 .docx 路径，优先使用相对路径"
+        },
+        "after_block_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "blocks": {
+          "type": "array",
+          "items": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  },
+                  "type": {
+                    "type": "string",
+                    "const": "paragraph"
+                  },
+                  "align": {
+                    "type": "string",
+                    "enum": [
+                      "left",
+                      "center",
+                      "right",
+                      "justify"
+                    ],
+                    "default": "left"
+                  },
+                  "runs": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "text": {
+                          "type": "string"
+                        },
+                        "bold": {
+                          "type": "boolean",
+                          "default": false
+                        },
+                        "italic": {
+                          "type": "boolean",
+                          "default": false
+                        },
+                        "underline": {
+                          "type": "boolean",
+                          "default": false
+                        },
+                        "strike": {
+                          "type": "boolean",
+                          "default": false
+                        },
+                        "color": {
+                          "type": "string",
+                          "pattern": "^#[0-9a-fA-F]{6}$"
+                        },
+                        "fontSizePt": {
+                          "type": "number",
+                          "minimum": 1,
+                          "maximum": 1638,
+                          "multipleOf": 0.5
+                        },
+                        "fontFamily": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "text"
+                      ],
+                      "additionalProperties": false
+                    }
+                  }
+                },
+                "required": [
+                  "id",
+                  "type",
+                  "runs"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  },
+                  "type": {
+                    "type": "string",
+                    "const": "heading"
+                  },
+                  "align": {
+                    "type": "string",
+                    "enum": [
+                      "left",
+                      "center",
+                      "right",
+                      "justify"
+                    ],
+                    "default": "left"
+                  },
+                  "level": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 3
+                  },
+                  "runs": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "text": {
+                          "type": "string"
+                        },
+                        "bold": {
+                          "type": "boolean",
+                          "default": false
+                        },
+                        "italic": {
+                          "type": "boolean",
+                          "default": false
+                        },
+                        "underline": {
+                          "type": "boolean",
+                          "default": false
+                        },
+                        "strike": {
+                          "type": "boolean",
+                          "default": false
+                        },
+                        "color": {
+                          "type": "string",
+                          "pattern": "^#[0-9a-fA-F]{6}$"
+                        },
+                        "fontSizePt": {
+                          "type": "number",
+                          "minimum": 1,
+                          "maximum": 1638,
+                          "multipleOf": 0.5
+                        },
+                        "fontFamily": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "text"
+                      ],
+                      "additionalProperties": false
+                    }
+                  }
+                },
+                "required": [
+                  "id",
+                  "type",
+                  "level",
+                  "runs"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  },
+                  "type": {
+                    "type": "string",
+                    "const": "list_item"
+                  },
+                  "ordered": {
+                    "type": "boolean"
+                  },
+                  "level": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 8
+                  },
+                  "runs": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "text": {
+                          "type": "string"
+                        },
+                        "bold": {
+                          "type": "boolean",
+                          "default": false
+                        },
+                        "italic": {
+                          "type": "boolean",
+                          "default": false
+                        },
+                        "underline": {
+                          "type": "boolean",
+                          "default": false
+                        },
+                        "strike": {
+                          "type": "boolean",
+                          "default": false
+                        },
+                        "color": {
+                          "type": "string",
+                          "pattern": "^#[0-9a-fA-F]{6}$"
+                        },
+                        "fontSizePt": {
+                          "type": "number",
+                          "minimum": 1,
+                          "maximum": 1638,
+                          "multipleOf": 0.5
+                        },
+                        "fontFamily": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "text"
+                      ],
+                      "additionalProperties": false
+                    }
+                  }
+                },
+                "required": [
+                  "id",
+                  "type",
+                  "ordered",
+                  "level",
+                  "runs"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  },
+                  "type": {
+                    "type": "string",
+                    "const": "table"
+                  },
+                  "rows": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 128
+                        },
+                        "cells": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 128
+                              },
+                              "blocks": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": {
+                                      "type": "string",
+                                      "minLength": 1,
+                                      "maxLength": 128
+                                    },
+                                    "type": {
+                                      "type": "string",
+                                      "const": "paragraph"
+                                    },
+                                    "align": {
+                                      "type": "string",
+                                      "enum": [
+                                        "left",
+                                        "center",
+                                        "right",
+                                        "justify"
+                                      ],
+                                      "default": "left"
+                                    },
+                                    "runs": {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "object",
+                                        "properties": {
+                                          "text": {
+                                            "type": "string"
+                                          },
+                                          "bold": {
+                                            "type": "boolean",
+                                            "default": false
+                                          },
+                                          "italic": {
+                                            "type": "boolean",
+                                            "default": false
+                                          },
+                                          "underline": {
+                                            "type": "boolean",
+                                            "default": false
+                                          },
+                                          "strike": {
+                                            "type": "boolean",
+                                            "default": false
+                                          },
+                                          "color": {
+                                            "type": "string",
+                                            "pattern": "^#[0-9a-fA-F]{6}$"
+                                          },
+                                          "fontSizePt": {
+                                            "type": "number",
+                                            "minimum": 1,
+                                            "maximum": 1638,
+                                            "multipleOf": 0.5
+                                          },
+                                          "fontFamily": {
+                                            "type": "string"
+                                          }
+                                        },
+                                        "required": [
+                                          "text"
+                                        ],
+                                        "additionalProperties": false
+                                      }
+                                    }
+                                  },
+                                  "required": [
+                                    "id",
+                                    "type",
+                                    "runs"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                "minItems": 1
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "blocks"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "minItems": 1
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "cells"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "minItems": 1
+                  }
+                },
+                "required": [
+                  "id",
+                  "type",
+                  "rows"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  },
+                  "type": {
+                    "type": "string",
+                    "const": "image"
+                  },
+                  "mediaId": {
+                    "type": "string",
+                    "description": "引用文档 media 字典中的资源"
+                  },
+                  "widthPx": {
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                  },
+                  "heightPx": {
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                  },
+                  "alt": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id",
+                  "type",
+                  "mediaId",
+                  "widthPx",
+                  "heightPx",
+                  "alt"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  },
+                  "type": {
+                    "type": "string",
+                    "const": "page_break"
+                  }
+                },
+                "required": [
+                  "id",
+                  "type"
+                ],
+                "additionalProperties": false
+              }
+            ]
+          }
+        }
+      },
+      "required": [
+        "path",
+        "blocks"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "word__delete_blocks",
+    "description": "按 ID 删除指定块；任意 ID 不存在时不写回。",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string",
+          "description": "工作区内的 .docx 路径，优先使用相对路径"
+        },
+        "block_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        }
+      },
+      "required": [
+        "path",
+        "block_ids"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "word__update_table_cell",
+    "description": "按表格 ID 及零基行列索引，编辑单元格的首个段落。",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string",
+          "description": "工作区内的 .docx 路径，优先使用相对路径"
+        },
+        "table_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "row": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "零基行索引"
+        },
+        "col": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "零基列索引"
+        },
+        "text": {
+          "type": "string",
+          "description": "与 runs 二选一；采用原先首个文字片段的样式"
+        },
+        "runs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "text": {
+                "type": "string"
+              },
+              "bold": {
+                "type": "boolean",
+                "default": false
+              },
+              "italic": {
+                "type": "boolean",
+                "default": false
+              },
+              "underline": {
+                "type": "boolean",
+                "default": false
+              },
+              "strike": {
+                "type": "boolean",
+                "default": false
+              },
+              "color": {
+                "type": "string",
+                "pattern": "^#[0-9a-fA-F]{6}$"
+              },
+              "fontSizePt": {
+                "type": "number",
+                "minimum": 1,
+                "maximum": 1638,
+                "multipleOf": 0.5
+              },
+              "fontFamily": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "text"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "path",
+        "table_id",
+        "row",
+        "col"
+      ],
+      "additionalProperties": false,
+      "oneOf": [
+        {
+          "required": [
+            "text"
+          ]
+        },
+        {
+          "required": [
+            "runs"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "word__search_replace",
+    "description": "字面查找替换（包括表格）。设置 dry_run 只预览命中数量，不写回。",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string",
+          "description": "工作区内的 .docx 路径，优先使用相对路径"
+        },
+        "query": {
+          "type": "string",
+          "minLength": 1
+        },
+        "replacement": {
+          "type": "string"
+        },
+        "case_sensitive": {
+          "type": "boolean",
+          "default": false
+        },
+        "dry_run": {
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "required": [
+        "path",
+        "query",
+        "replacement"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "word__create_docx",
+    "description": "创建 Word 文件，可传入标题和结构化块，或传入完整 AST。默认不覆盖。",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string",
+          "description": "工作区内的 .docx 路径，优先使用相对路径"
+        },
+        "title": {
+          "type": "string"
+        },
+        "blocks": {
+          "type": "array",
+          "items": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  },
+                  "type": {
+                    "type": "string",
+                    "const": "paragraph"
+                  },
+                  "align": {
+                    "type": "string",
+                    "enum": [
+                      "left",
+                      "center",
+                      "right",
+                      "justify"
+                    ],
+                    "default": "left"
+                  },
+                  "runs": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "text": {
+                          "type": "string"
+                        },
+                        "bold": {
+                          "type": "boolean",
+                          "default": false
+                        },
+                        "italic": {
+                          "type": "boolean",
+                          "default": false
+                        },
+                        "underline": {
+                          "type": "boolean",
+                          "default": false
+                        },
+                        "strike": {
+                          "type": "boolean",
+                          "default": false
+                        },
+                        "color": {
+                          "type": "string",
+                          "pattern": "^#[0-9a-fA-F]{6}$"
+                        },
+                        "fontSizePt": {
+                          "type": "number",
+                          "minimum": 1,
+                          "maximum": 1638,
+                          "multipleOf": 0.5
+                        },
+                        "fontFamily": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "text"
+                      ],
+                      "additionalProperties": false
+                    }
+                  }
+                },
+                "required": [
+                  "id",
+                  "type",
+                  "runs"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  },
+                  "type": {
+                    "type": "string",
+                    "const": "heading"
+                  },
+                  "align": {
+                    "type": "string",
+                    "enum": [
+                      "left",
+                      "center",
+                      "right",
+                      "justify"
+                    ],
+                    "default": "left"
+                  },
+                  "level": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 3
+                  },
+                  "runs": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "text": {
+                          "type": "string"
+                        },
+                        "bold": {
+                          "type": "boolean",
+                          "default": false
+                        },
+                        "italic": {
+                          "type": "boolean",
+                          "default": false
+                        },
+                        "underline": {
+                          "type": "boolean",
+                          "default": false
+                        },
+                        "strike": {
+                          "type": "boolean",
+                          "default": false
+                        },
+                        "color": {
+                          "type": "string",
+                          "pattern": "^#[0-9a-fA-F]{6}$"
+                        },
+                        "fontSizePt": {
+                          "type": "number",
+                          "minimum": 1,
+                          "maximum": 1638,
+                          "multipleOf": 0.5
+                        },
+                        "fontFamily": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "text"
+                      ],
+                      "additionalProperties": false
+                    }
+                  }
+                },
+                "required": [
+                  "id",
+                  "type",
+                  "level",
+                  "runs"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  },
+                  "type": {
+                    "type": "string",
+                    "const": "list_item"
+                  },
+                  "ordered": {
+                    "type": "boolean"
+                  },
+                  "level": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 8
+                  },
+                  "runs": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "text": {
+                          "type": "string"
+                        },
+                        "bold": {
+                          "type": "boolean",
+                          "default": false
+                        },
+                        "italic": {
+                          "type": "boolean",
+                          "default": false
+                        },
+                        "underline": {
+                          "type": "boolean",
+                          "default": false
+                        },
+                        "strike": {
+                          "type": "boolean",
+                          "default": false
+                        },
+                        "color": {
+                          "type": "string",
+                          "pattern": "^#[0-9a-fA-F]{6}$"
+                        },
+                        "fontSizePt": {
+                          "type": "number",
+                          "minimum": 1,
+                          "maximum": 1638,
+                          "multipleOf": 0.5
+                        },
+                        "fontFamily": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "text"
+                      ],
+                      "additionalProperties": false
+                    }
+                  }
+                },
+                "required": [
+                  "id",
+                  "type",
+                  "ordered",
+                  "level",
+                  "runs"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  },
+                  "type": {
+                    "type": "string",
+                    "const": "table"
+                  },
+                  "rows": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 128
+                        },
+                        "cells": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 128
+                              },
+                              "blocks": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": {
+                                      "type": "string",
+                                      "minLength": 1,
+                                      "maxLength": 128
+                                    },
+                                    "type": {
+                                      "type": "string",
+                                      "const": "paragraph"
+                                    },
+                                    "align": {
+                                      "type": "string",
+                                      "enum": [
+                                        "left",
+                                        "center",
+                                        "right",
+                                        "justify"
+                                      ],
+                                      "default": "left"
+                                    },
+                                    "runs": {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "object",
+                                        "properties": {
+                                          "text": {
+                                            "type": "string"
+                                          },
+                                          "bold": {
+                                            "type": "boolean",
+                                            "default": false
+                                          },
+                                          "italic": {
+                                            "type": "boolean",
+                                            "default": false
+                                          },
+                                          "underline": {
+                                            "type": "boolean",
+                                            "default": false
+                                          },
+                                          "strike": {
+                                            "type": "boolean",
+                                            "default": false
+                                          },
+                                          "color": {
+                                            "type": "string",
+                                            "pattern": "^#[0-9a-fA-F]{6}$"
+                                          },
+                                          "fontSizePt": {
+                                            "type": "number",
+                                            "minimum": 1,
+                                            "maximum": 1638,
+                                            "multipleOf": 0.5
+                                          },
+                                          "fontFamily": {
+                                            "type": "string"
+                                          }
+                                        },
+                                        "required": [
+                                          "text"
+                                        ],
+                                        "additionalProperties": false
+                                      }
+                                    }
+                                  },
+                                  "required": [
+                                    "id",
+                                    "type",
+                                    "runs"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                "minItems": 1
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "blocks"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "minItems": 1
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "cells"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "minItems": 1
+                  }
+                },
+                "required": [
+                  "id",
+                  "type",
+                  "rows"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  },
+                  "type": {
+                    "type": "string",
+                    "const": "image"
+                  },
+                  "mediaId": {
+                    "type": "string",
+                    "description": "引用文档 media 字典中的资源"
+                  },
+                  "widthPx": {
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                  },
+                  "heightPx": {
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                  },
+                  "alt": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id",
+                  "type",
+                  "mediaId",
+                  "widthPx",
+                  "heightPx",
+                  "alt"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  },
+                  "type": {
+                    "type": "string",
+                    "const": "page_break"
+                  }
+                },
+                "required": [
+                  "id",
+                  "type"
+                ],
+                "additionalProperties": false
+              }
+            ]
+          }
+        },
+        "document": {
+          "type": "object",
+          "properties": {
+            "version": {
+              "type": "integer",
+              "const": 1
+            },
+            "title": {
+              "type": "string"
+            },
+            "page": {
+              "type": "object",
+              "properties": {
+                "widthMm": {
+                  "type": "number"
+                },
+                "heightMm": {
+                  "type": "number"
+                },
+                "marginsMm": {
+                  "type": "object",
+                  "properties": {
+                    "top": {
+                      "type": "number"
+                    },
+                    "right": {
+                      "type": "number"
+                    },
+                    "bottom": {
+                      "type": "number"
+                    },
+                    "left": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "top",
+                    "right",
+                    "bottom",
+                    "left"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "widthMm",
+                "heightMm",
+                "marginsMm"
+              ],
+              "additionalProperties": false
+            },
+            "blocks": {
+              "type": "array",
+              "items": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 128
+                      },
+                      "type": {
+                        "type": "string",
+                        "const": "paragraph"
+                      },
+                      "align": {
+                        "type": "string",
+                        "enum": [
+                          "left",
+                          "center",
+                          "right",
+                          "justify"
+                        ],
+                        "default": "left"
+                      },
+                      "runs": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "text": {
+                              "type": "string"
+                            },
+                            "bold": {
+                              "type": "boolean",
+                              "default": false
+                            },
+                            "italic": {
+                              "type": "boolean",
+                              "default": false
+                            },
+                            "underline": {
+                              "type": "boolean",
+                              "default": false
+                            },
+                            "strike": {
+                              "type": "boolean",
+                              "default": false
+                            },
+                            "color": {
+                              "type": "string",
+                              "pattern": "^#[0-9a-fA-F]{6}$"
+                            },
+                            "fontSizePt": {
+                              "type": "number",
+                              "minimum": 1,
+                              "maximum": 1638,
+                              "multipleOf": 0.5
+                            },
+                            "fontFamily": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "text"
+                          ],
+                          "additionalProperties": false
+                        }
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "type",
+                      "runs"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 128
+                      },
+                      "type": {
+                        "type": "string",
+                        "const": "heading"
+                      },
+                      "align": {
+                        "type": "string",
+                        "enum": [
+                          "left",
+                          "center",
+                          "right",
+                          "justify"
+                        ],
+                        "default": "left"
+                      },
+                      "level": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 3
+                      },
+                      "runs": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "text": {
+                              "type": "string"
+                            },
+                            "bold": {
+                              "type": "boolean",
+                              "default": false
+                            },
+                            "italic": {
+                              "type": "boolean",
+                              "default": false
+                            },
+                            "underline": {
+                              "type": "boolean",
+                              "default": false
+                            },
+                            "strike": {
+                              "type": "boolean",
+                              "default": false
+                            },
+                            "color": {
+                              "type": "string",
+                              "pattern": "^#[0-9a-fA-F]{6}$"
+                            },
+                            "fontSizePt": {
+                              "type": "number",
+                              "minimum": 1,
+                              "maximum": 1638,
+                              "multipleOf": 0.5
+                            },
+                            "fontFamily": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "text"
+                          ],
+                          "additionalProperties": false
+                        }
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "type",
+                      "level",
+                      "runs"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 128
+                      },
+                      "type": {
+                        "type": "string",
+                        "const": "list_item"
+                      },
+                      "ordered": {
+                        "type": "boolean"
+                      },
+                      "level": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 8
+                      },
+                      "runs": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "text": {
+                              "type": "string"
+                            },
+                            "bold": {
+                              "type": "boolean",
+                              "default": false
+                            },
+                            "italic": {
+                              "type": "boolean",
+                              "default": false
+                            },
+                            "underline": {
+                              "type": "boolean",
+                              "default": false
+                            },
+                            "strike": {
+                              "type": "boolean",
+                              "default": false
+                            },
+                            "color": {
+                              "type": "string",
+                              "pattern": "^#[0-9a-fA-F]{6}$"
+                            },
+                            "fontSizePt": {
+                              "type": "number",
+                              "minimum": 1,
+                              "maximum": 1638,
+                              "multipleOf": 0.5
+                            },
+                            "fontFamily": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "text"
+                          ],
+                          "additionalProperties": false
+                        }
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "type",
+                      "ordered",
+                      "level",
+                      "runs"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 128
+                      },
+                      "type": {
+                        "type": "string",
+                        "const": "table"
+                      },
+                      "rows": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 128
+                            },
+                            "cells": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 128
+                                  },
+                                  "blocks": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "id": {
+                                          "type": "string",
+                                          "minLength": 1,
+                                          "maxLength": 128
+                                        },
+                                        "type": {
+                                          "type": "string",
+                                          "const": "paragraph"
+                                        },
+                                        "align": {
+                                          "type": "string",
+                                          "enum": [
+                                            "left",
+                                            "center",
+                                            "right",
+                                            "justify"
+                                          ],
+                                          "default": "left"
+                                        },
+                                        "runs": {
+                                          "type": "array",
+                                          "items": {
+                                            "type": "object",
+                                            "properties": {
+                                              "text": {
+                                                "type": "string"
+                                              },
+                                              "bold": {
+                                                "type": "boolean",
+                                                "default": false
+                                              },
+                                              "italic": {
+                                                "type": "boolean",
+                                                "default": false
+                                              },
+                                              "underline": {
+                                                "type": "boolean",
+                                                "default": false
+                                              },
+                                              "strike": {
+                                                "type": "boolean",
+                                                "default": false
+                                              },
+                                              "color": {
+                                                "type": "string",
+                                                "pattern": "^#[0-9a-fA-F]{6}$"
+                                              },
+                                              "fontSizePt": {
+                                                "type": "number",
+                                                "minimum": 1,
+                                                "maximum": 1638,
+                                                "multipleOf": 0.5
+                                              },
+                                              "fontFamily": {
+                                                "type": "string"
+                                              }
+                                            },
+                                            "required": [
+                                              "text"
+                                            ],
+                                            "additionalProperties": false
+                                          }
+                                        }
+                                      },
+                                      "required": [
+                                        "id",
+                                        "type",
+                                        "runs"
+                                      ],
+                                      "additionalProperties": false
+                                    },
+                                    "minItems": 1
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "blocks"
+                                ],
+                                "additionalProperties": false
+                              },
+                              "minItems": 1
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "cells"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "minItems": 1
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "type",
+                      "rows"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 128
+                      },
+                      "type": {
+                        "type": "string",
+                        "const": "image"
+                      },
+                      "mediaId": {
+                        "type": "string",
+                        "description": "引用文档 media 字典中的资源"
+                      },
+                      "widthPx": {
+                        "type": "number",
+                        "exclusiveMinimum": 0
+                      },
+                      "heightPx": {
+                        "type": "number",
+                        "exclusiveMinimum": 0
+                      },
+                      "alt": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "type",
+                      "mediaId",
+                      "widthPx",
+                      "heightPx",
+                      "alt"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 128
+                      },
+                      "type": {
+                        "type": "string",
+                        "const": "page_break"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "type"
+                    ],
+                    "additionalProperties": false
+                  }
+                ]
+              }
+            },
+            "media": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "object",
+                "properties": {
+                  "mime": {
+                    "type": "string"
+                  },
+                  "dataBase64": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "mime",
+                  "dataBase64"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "version",
+            "title",
+            "page",
+            "blocks",
+            "media"
+          ],
+          "additionalProperties": false
+        },
+        "overwrite": {
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "required": [
+        "path"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "excel__inspect",
+    "description": "分页查看工作表名称、尺寸、合并数、公式数及前 3 行预览。",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string",
+          "description": "工作区相对路径，必须以 .xlsx 结尾；不支持绝对路径或符号链接"
+        },
+        "start_index": {
+          "type": "integer",
+          "description": "分页起始位置（从 0 开始）",
+          "minimum": 0
+        },
+        "limit": {
+          "type": "integer",
+          "description": "返回项上限（默认 100）",
+          "minimum": 1,
+          "maximum": 1000
+        },
+        "fragment_offset": {
+          "type": "integer",
+          "description": "超长项的 JSON 字符串续传 UTF-8 字节位置",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "path"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "excel__read_range",
+    "description": "按行优先分页读取 A1 范围，返回 raw、formula、value、display 和样式。",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string",
+          "description": "工作区相对路径，必须以 .xlsx 结尾；不支持绝对路径或符号链接"
+        },
+        "sheet": {
+          "type": "string",
+          "description": "工作表名称"
+        },
+        "range": {
+          "type": "string",
+          "description": "A1 区域，如 A1:H40"
+        },
+        "start_index": {
+          "type": "integer",
+          "description": "分页起始位置（从 0 开始）",
+          "minimum": 0
+        },
+        "limit": {
+          "type": "integer",
+          "description": "返回项上限（默认 100）",
+          "minimum": 1,
+          "maximum": 1000
+        },
+        "fragment_offset": {
+          "type": "integer",
+          "description": "超长项的 JSON 字符串续传 UTF-8 字节位置",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "path",
+        "sheet",
+        "range"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "excel__write_cells",
+    "description": "批量写入单元格，重算跨表依赖，保存并返回写入值及部分公式结果。",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string",
+          "description": "工作区相对路径，必须以 .xlsx 结尾；不支持绝对路径或符号链接"
+        },
+        "sheet": {
+          "type": "string",
+          "description": "工作表名称"
+        },
+        "cells": {
+          "type": "object",
+          "additionalProperties": {
+            "oneOf": [
+              {
+                "type": "string",
+                "description": "文本或以 = 起始的公式；用单引号前缀保留文本类型"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "description": "A1 地址到数值、布尔、文本或公式的映射"
+        }
+      },
+      "required": [
+        "path",
+        "sheet",
+        "cells"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "excel__manage_rows_cols",
+    "description": "插入、删除行列，设置列宽或冻结首行；同步调整公式引用。",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string",
+          "description": "工作区相对路径，必须以 .xlsx 结尾；不支持绝对路径或符号链接"
+        },
+        "sheet": {
+          "type": "string",
+          "description": "工作表名称"
+        },
+        "change": {
+          "oneOf": [
+            {
+              "type": "object",
+              "properties": {
+                "action": {
+                  "const": "insert_rows"
+                },
+                "at": {
+                  "type": "integer",
+                  "description": "起始行或列（从 1 开始）",
+                  "minimum": 1
+                },
+                "count": {
+                  "type": "integer",
+                  "description": "数量，默认 1",
+                  "minimum": 1
+                }
+              },
+              "required": [
+                "action",
+                "at"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "action": {
+                  "const": "delete_rows"
+                },
+                "at": {
+                  "type": "integer",
+                  "description": "起始行或列（从 1 开始）",
+                  "minimum": 1
+                },
+                "count": {
+                  "type": "integer",
+                  "description": "数量，默认 1",
+                  "minimum": 1
+                }
+              },
+              "required": [
+                "action",
+                "at"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "action": {
+                  "const": "insert_columns"
+                },
+                "at": {
+                  "type": "integer",
+                  "description": "起始行或列（从 1 开始）",
+                  "minimum": 1
+                },
+                "count": {
+                  "type": "integer",
+                  "description": "数量，默认 1",
+                  "minimum": 1
+                }
+              },
+              "required": [
+                "action",
+                "at"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "action": {
+                  "const": "delete_columns"
+                },
+                "at": {
+                  "type": "integer",
+                  "description": "起始行或列（从 1 开始）",
+                  "minimum": 1
+                },
+                "count": {
+                  "type": "integer",
+                  "description": "数量，默认 1",
+                  "minimum": 1
+                }
+              },
+              "required": [
+                "action",
+                "at"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "action": {
+                  "const": "set_width"
+                },
+                "column": {
+                  "type": "integer",
+                  "description": "列号",
+                  "minimum": 1,
+                  "maximum": 16384
+                },
+                "width": {
+                  "type": "number",
+                  "description": "Excel 列宽",
+                  "minimum": 0,
+                  "maximum": 255
+                }
+              },
+              "required": [
+                "action",
+                "column",
+                "width"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "action": {
+                  "const": "freeze_first_row"
+                },
+                "frozen": {
+                  "type": "boolean",
+                  "description": "是否冻结"
+                }
+              },
+              "required": [
+                "action",
+                "frozen"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        }
+      },
+      "required": [
+        "path",
+        "sheet",
+        "change"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "excel__manage_sheets",
+    "description": "新建、重命名、复制或删除工作表；同步调整跨表引用。",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string",
+          "description": "工作区相对路径，必须以 .xlsx 结尾；不支持绝对路径或符号链接"
+        },
+        "change": {
+          "oneOf": [
+            {
+              "type": "object",
+              "properties": {
+                "action": {
+                  "const": "new"
+                },
+                "name": {
+                  "type": "string",
+                  "description": "工作表名称，最多 31 个 UTF-16 字符"
+                }
+              },
+              "required": [
+                "action",
+                "name"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "action": {
+                  "const": "rename"
+                },
+                "sheet": {
+                  "type": "string",
+                  "description": "工作表名称"
+                },
+                "name": {
+                  "type": "string",
+                  "description": "工作表名称，最多 31 个 UTF-16 字符"
+                }
+              },
+              "required": [
+                "action",
+                "sheet",
+                "name"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "action": {
+                  "const": "copy"
+                },
+                "sheet": {
+                  "type": "string",
+                  "description": "工作表名称"
+                },
+                "name": {
+                  "type": "string",
+                  "description": "工作表名称，最多 31 个 UTF-16 字符"
+                }
+              },
+              "required": [
+                "action",
+                "sheet",
+                "name"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "action": {
+                  "const": "delete"
+                },
+                "sheet": {
+                  "type": "string",
+                  "description": "工作表名称"
+                }
+              },
+              "required": [
+                "action",
+                "sheet"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        }
+      },
+      "required": [
+        "path",
+        "change"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "excel__format_range",
+    "description": "格式化 A1 范围，可合并或取消合并；合并不会隐藏非空值。",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string",
+          "description": "工作区相对路径，必须以 .xlsx 结尾；不支持绝对路径或符号链接"
+        },
+        "sheet": {
+          "type": "string",
+          "description": "工作表名称"
+        },
+        "range": {
+          "type": "string",
+          "description": "A1 区域，如 A1:H40"
+        },
+        "style": {
+          "type": "object",
+          "properties": {
+            "bold": {
+              "type": "boolean",
+              "description": "粗体"
+            },
+            "italic": {
+              "type": "boolean",
+              "description": "斜体"
+            },
+            "color": {
+              "oneOf": [
+                {
+                  "type": "string",
+                  "description": "字体颜色 #RRGGBB；null 清除"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "fill": {
+              "oneOf": [
+                {
+                  "type": "string",
+                  "description": "背景填充 #RRGGBB；null 清除"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "align": {
+              "oneOf": [
+                {
+                  "type": "string",
+                  "enum": [
+                    "left",
+                    "center",
+                    "right"
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "numberFormat": {
+              "oneOf": [
+                {
+                  "type": "string",
+                  "description": "Excel 格式代码，如 ¥#,##0.00 或 0.0%；null 重置"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [],
+          "additionalProperties": false
+        },
+        "merge": {
+          "type": "boolean",
+          "description": "true 合并，false 取消合并"
+        }
+      },
+      "required": [
+        "path",
+        "sheet",
+        "range"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "excel__search",
+    "description": "分页查找计算值或公式，可指定工作表或区分大小写。",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string",
+          "description": "工作区相对路径，必须以 .xlsx 结尾；不支持绝对路径或符号链接"
+        },
+        "sheet": {
+          "type": "string",
+          "description": "工作表名称"
+        },
+        "query": {
+          "type": "string",
+          "description": "查找文本"
+        },
+        "case_sensitive": {
+          "type": "boolean",
+          "description": "区分大小写"
+        },
+        "start_index": {
+          "type": "integer",
+          "description": "分页起始位置（从 0 开始）",
+          "minimum": 0
+        },
+        "limit": {
+          "type": "integer",
+          "description": "返回项上限（默认 100）",
+          "minimum": 1,
+          "maximum": 1000
+        },
+        "fragment_offset": {
+          "type": "integer",
+          "description": "超长项的 JSON 字符串续传 UTF-8 字节位置",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "path",
+        "query"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "excel__create_xlsx",
+    "description": "从结构化多表数据、样式和公式生成标准 XLSX，默认不覆盖文件。",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string",
+          "description": "工作区相对路径，必须以 .xlsx 结尾；不支持绝对路径或符号链接"
+        },
+        "overwrite": {
+          "type": "boolean",
+          "description": "允许覆盖已存在的工作簿"
+        },
+        "workbook": {
+          "type": "object",
+          "properties": {
+            "sheets": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "description": "工作表名称，最多 31 个 UTF-16 字符"
+                  },
+                  "cells": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": "object",
+                      "properties": {
+                        "raw": {
+                          "type": "string",
+                          "description": "单元格文本、数字或以 = 起始的公式"
+                        },
+                        "style": {
+                          "type": "object",
+                          "properties": {
+                            "bold": {
+                              "type": "boolean",
+                              "description": "粗体"
+                            },
+                            "italic": {
+                              "type": "boolean",
+                              "description": "斜体"
+                            },
+                            "color": {
+                              "oneOf": [
+                                {
+                                  "type": "string",
+                                  "description": "字体颜色 #RRGGBB；null 清除"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "fill": {
+                              "oneOf": [
+                                {
+                                  "type": "string",
+                                  "description": "背景填充 #RRGGBB；null 清除"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "align": {
+                              "oneOf": [
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "left",
+                                    "center",
+                                    "right"
+                                  ]
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "numberFormat": {
+                              "oneOf": [
+                                {
+                                  "type": "string",
+                                  "description": "Excel 格式代码，如 ¥#,##0.00 或 0.0%；null 重置"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          },
+                          "required": [],
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": [
+                        "raw"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "description": "用大写 A1 地址作为键"
+                  },
+                  "merges": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "description": "A1 区域，如 A1:H40"
+                    }
+                  },
+                  "widths": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": "number",
+                      "description": "Excel 列宽",
+                      "minimum": 0,
+                      "maximum": 255
+                    }
+                  },
+                  "frozen": {
+                    "type": "boolean",
+                    "description": "冻结首行"
+                  }
+                },
+                "required": [
+                  "name"
+                ],
+                "additionalProperties": false
+              },
+              "minItems": 1
+            }
+          },
+          "required": [
+            "sheets"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "path",
+        "workbook"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "ppt__compose_svg",
+    "description": "以 SVG（推荐 viewBox=\"0 0 1280 720\"）作为设计语言，直接编译生成、追加或原地替换原生可编辑 PPTX 幻灯片：文本/矩形/圆角卡片/圆形/分隔线自动转为原生可编辑 PPT 元素，复杂路径图标/渐变/曲线自动高精度矢量渲染嵌入，写盘后实时同步到 PPT 工作台画布。",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string",
+          "description": "工作区内的目标 .pptx 相对路径（如 decks/quarterly-brief.pptx）"
+        },
+        "mode": {
+          "type": "string",
+          "enum": [
+            "create",
+            "append",
+            "replace"
+          ],
+          "description": "create=新建/覆盖整份文稿；append=追加/插入到现有文稿；replace=原地替换指定第 slide 页"
+        },
+        "slide": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "1-based 目标页码（mode=replace 时必填；mode=append 时可选，指定插入位置）"
+        },
+        "slides": {
+          "type": "array",
+          "description": "多页 SVG 列表，每项提供 svg（内联 SVG 字符串）或 svg_path（工作区内 .svg 文件路径），可选 notes（演讲者备注）",
+          "items": {
+            "type": "object",
+            "properties": {
+              "svg": {
+                "type": "string",
+                "description": "完整 <svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 1280 720\">...</svg> 源码"
+              },
+              "svg_path": {
+                "type": "string",
+                "description": "工作区内的 .svg 文件路径（与 svg 二选一）"
+              },
+              "notes": {
+                "type": "string",
+                "description": "该页演讲者备注"
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "svg": {
+          "type": "string",
+          "description": "单页快捷写法：直接传入内联 SVG 字符串（与 slides 二选一）"
+        },
+        "svg_path": {
+          "type": "string",
+          "description": "单页快捷写法：直接传入工作区 .svg 文件路径（与 slides 二选一）"
+        },
+        "notes": {
+          "type": "string",
+          "description": "单页快捷写法：演讲者备注"
+        },
+        "overwrite": {
+          "type": "boolean",
+          "default": true,
+          "description": "mode=create 时是否允许覆盖已存在的 .pptx"
+        }
+      },
+      "required": [
+        "path"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "ppt__inspect",
+    "description": "查看 PPTX 演示文稿目录概览（页数、宽高比、每页标题、元素数量、背景色与是否有备注）。",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string",
+          "description": "工作区内的 .pptx 路径"
+        }
+      },
+      "required": [
+        "path"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "ppt__read_slide",
+    "description": "读取指定页码（或连续页码区间）的全部元素坐标、文案、字号、配色、表格与演讲者备注。",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "slide": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "1-based 起始页码"
+        },
+        "end_slide": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "可选 1-based 结束页码"
+        }
+      },
+      "required": [
+        "path",
+        "slide"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "ppt__create_pptx",
+    "description": "按内置模板创建新的空白或示例 .pptx 演示文稿（若需高质量自定义视觉排版，优先直接使用 ppt__compose_svg）。",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "template": {
+          "type": "string",
+          "enum": [
+            "blank",
+            "quarterly_review",
+            "product_launch"
+          ]
+        },
+        "theme": {
+          "type": "string",
+          "enum": [
+            "pure_paper",
+            "business_blue",
+            "warm_sand",
+            "midnight_tech"
+          ]
+        },
+        "overwrite": {
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "required": [
+        "path"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "ppt__add_slide",
+    "description": "按标准版式插入一页幻灯片（如 cover / title_body / two_column / three_cards / image_text / section_divider / blank）。",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "layout": {
+          "type": "string",
+          "default": "title_body"
+        },
+        "at_slide": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "title": {
+          "type": "string"
+        },
+        "body": {
+          "type": "string"
+        },
+        "notes": {
+          "type": "string"
+        },
+        "background": {
+          "type": "string",
+          "description": "6 位十六进制背景色，如 #0F172A"
+        }
+      },
+      "required": [
+        "path"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "ppt__manage_slides",
+    "description": "页面级操作：复制、删除、移动页码、改背景色、更新备注、设置页脚与页码。",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "action": {
+          "type": "string",
+          "enum": [
+            "duplicate",
+            "delete",
+            "move",
+            "set_background",
+            "set_notes",
+            "set_footer"
+          ]
+        },
+        "slide": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "to_slide": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "background": {
+          "type": "string"
+        },
+        "notes": {
+          "type": "string"
+        },
+        "footer_text": {
+          "type": "string"
+        },
+        "show_slide_numbers": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "path",
+        "action"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "ppt__add_shape",
+    "description": "向指定页面添加单个原生元素（textbox / rect / round_rect / oval / line / arrow）。",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "slide": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "textbox",
+            "rect",
+            "round_rect",
+            "oval",
+            "line",
+            "arrow"
+          ]
+        },
+        "name": {
+          "type": "string"
+        },
+        "text": {
+          "type": "string"
+        },
+        "xywh": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 4,
+          "maxItems": 4,
+          "description": "归一化坐标 [x, y, w, h]（0..1）"
+        },
+        "font_size": {
+          "type": "number"
+        },
+        "fg": {
+          "type": "string"
+        },
+        "fill": {
+          "type": "string"
+        },
+        "stroke": {
+          "type": "string"
+        },
+        "stroke_width_pt": {
+          "type": "number"
+        },
+        "align": {
+          "type": "string",
+          "enum": [
+            "left",
+            "center",
+            "right"
+          ]
+        },
+        "valign": {
+          "type": "string",
+          "enum": [
+            "top",
+            "middle",
+            "bottom"
+          ]
+        },
+        "bold": {
+          "type": "boolean"
+        },
+        "italic": {
+          "type": "boolean"
+        },
+        "underline": {
+          "type": "boolean"
+        },
+        "bullets": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "path",
+        "slide",
+        "kind"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "ppt__update_shape",
+    "description": "无损局部微调指定页的某个元素（改文案、坐标、字号、配色、对齐、图层顺序或删除）。",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "slide": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "shape_index": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "text": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "xywh": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 4,
+          "maxItems": 4
+        },
+        "font_size": {
+          "type": "number"
+        },
+        "fg": {
+          "type": "string"
+        },
+        "fill": {
+          "type": "string"
+        },
+        "stroke": {
+          "type": "string"
+        },
+        "stroke_width_pt": {
+          "type": "number"
+        },
+        "align": {
+          "type": "string"
+        },
+        "valign": {
+          "type": "string"
+        },
+        "bold": {
+          "type": "boolean"
+        },
+        "italic": {
+          "type": "boolean"
+        },
+        "underline": {
+          "type": "boolean"
+        },
+        "bullets": {
+          "type": "boolean"
+        },
+        "align_on_slide": {
+          "type": "string",
+          "enum": [
+            "left",
+            "center_h",
+            "right",
+            "top",
+            "center_v",
+            "bottom"
+          ]
+        },
+        "z_order": {
+          "type": "string",
+          "enum": [
+            "front",
+            "forward",
+            "backward",
+            "back"
+          ]
+        },
+        "delete": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "path",
+        "slide",
+        "shape_index"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "ppt__insert_image",
+    "description": "将工作区内的本地图片（png/jpg/webp/gif/bmp）嵌入指定幻灯片。",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "slide": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "image_path": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "xywh": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 4,
+          "maxItems": 4
+        }
+      },
+      "required": [
+        "path",
+        "slide",
+        "image_path"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "ppt__manage_table",
+    "description": "在幻灯片中插入原生 PPT 表格或编辑表格单元格、增删行列、修改表头色。",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "slide": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "action": {
+          "type": "string",
+          "enum": [
+            "add",
+            "set_cell",
+            "add_row",
+            "add_col",
+            "delete_row",
+            "set_header_fill"
+          ]
+        },
+        "shape_index": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "rows": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "row": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "col": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "value": {
+          "type": "string"
+        },
+        "values": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "header_fill": {
+          "type": "string"
+        },
+        "xywh": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 4,
+          "maxItems": 4
+        },
+        "name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "path",
+        "slide",
+        "action"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "ppt__apply_theme",
+    "description": "为整份或指定页套用内置配色主题（pure_paper / business_blue / warm_sand / midnight_tech）。",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "theme": {
+          "type": "string",
+          "enum": [
+            "pure_paper",
+            "business_blue",
+            "warm_sand",
+            "midnight_tech"
+          ]
+        },
+        "slides": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      },
+      "required": [
+        "path",
+        "theme"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "ppt__search_replace",
+    "description": "在整份 PPTX 中检索或批量替换文本（支持 dry_run 预览）。",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "query": {
+          "type": "string"
+        },
+        "replacement": {
+          "type": "string"
+        },
+        "case_sensitive": {
+          "type": "boolean",
+          "default": false
+        },
+        "dry_run": {
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "required": [
+        "path",
+        "query"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "pdf__inspect",
+    "description": "检查 PDF 页数、尺寸、旋转、标题、作者和目录；大型 PDF 使用 next_page / next_outline_offset。",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string",
+          "description": "工作区内的 .pdf 文件，建议使用相对路径。"
+        },
+        "start_page": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 1
+        },
+        "outline_offset": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "path"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "pdf__read_pages",
+    "description": "分页提取 PDF 文本；按 next_page 和 next_char_offset 继续同一批页的读取。",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string",
+          "description": "工作区内的 .pdf 文件，建议使用相对路径。"
+        },
+        "start_page": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 1
+        },
+        "end_page": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "char_offset": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 0,
+          "description": "续读时使用上次返回的 next_char_offset。"
+        },
+        "max_chars": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 30000,
+          "default": 12000
+        }
+      },
+      "required": [
+        "path"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "pdf__search",
+    "description": "全文关键词搜索，返回页码和附近上下文；可指定大小写与分页起点。",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string",
+          "description": "工作区内的 .pdf 文件，建议使用相对路径。"
+        },
+        "query": {
+          "type": "string",
+          "description": "要搜索的文字。",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "case_sensitive": {
+          "type": "boolean",
+          "default": false
+        },
+        "start_page": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 1
+        },
+        "char_offset": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 0,
+          "description": "续读时使用上次返回的 next_char_offset。"
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100,
+          "default": 50
+        }
+      },
+      "required": [
+        "path",
+        "query"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "pdf__merge",
+    "description": "按输入顺序合并 PDF，保留原始页面内容。",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "paths": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "description": "工作区内的 .pdf 文件，建议使用相对路径。"
+          },
+          "minItems": 2,
+          "maxItems": 20
+        },
+        "output_path": {
+          "type": "string",
+          "description": "工作区内已有目录下的新 .pdf 文件。"
+        },
+        "overwrite": {
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "required": [
+        "paths",
+        "output_path"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "pdf__split",
+    "description": "按表达式提取指定页，例如 1-3,5；不会修改原文件。",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string",
+          "description": "工作区内的 .pdf 文件，建议使用相对路径。"
+        },
+        "ranges": {
+          "type": "string",
+          "description": "使用 1-based 页码，顺序即输出页序。"
+        },
+        "output_path": {
+          "type": "string",
+          "description": "工作区内已有目录下的新 .pdf 文件。"
+        },
+        "overwrite": {
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "required": [
+        "path",
+        "ranges",
+        "output_path"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "pdf__modify_pages",
+    "description": "按保留页列表重排、旋转、删页；省略的原页不导出。",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string",
+          "description": "工作区内的 .pdf 文件，建议使用相对路径。"
+        },
+        "page_ops": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "page": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "rotation": {
+                "type": "integer",
+                "enum": [
+                  0,
+                  90,
+                  180,
+                  270,
+                  -90,
+                  -180,
+                  -270
+                ],
+                "default": 0
+              }
+            },
+            "required": [
+              "page"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 1
+        },
+        "output_path": {
+          "type": "string",
+          "description": "工作区内已有目录下的新 .pdf 文件。"
+        },
+        "overwrite": {
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "required": [
+        "path",
+        "page_ops",
+        "output_path"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "pdf__add_annotations",
+    "description": "按 PDF 左下坐标固化矢量批注、ASCII 文字印章或透明 PNG 外观。",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string",
+          "description": "工作区内的 .pdf 文件，建议使用相对路径。"
+        },
+        "annotations": {
+          "type": "array",
+          "items": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "page": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "kind": {
+                    "const": "highlight"
+                  },
+                  "rect": {
+                    "type": "array",
+                    "items": {
+                      "type": "number"
+                    },
+                    "minItems": 4,
+                    "maxItems": 4
+                  }
+                },
+                "required": [
+                  "page",
+                  "kind",
+                  "rect"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "page": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "kind": {
+                    "const": "box"
+                  },
+                  "rect": {
+                    "type": "array",
+                    "items": {
+                      "type": "number"
+                    },
+                    "minItems": 4,
+                    "maxItems": 4
+                  }
+                },
+                "required": [
+                  "page",
+                  "kind",
+                  "rect"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "page": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "kind": {
+                    "const": "arrow"
+                  },
+                  "from": {
+                    "type": "array",
+                    "items": {
+                      "type": "number"
+                    },
+                    "minItems": 2,
+                    "maxItems": 2
+                  },
+                  "to": {
+                    "type": "array",
+                    "items": {
+                      "type": "number"
+                    },
+                    "minItems": 2,
+                    "maxItems": 2
+                  }
+                },
+                "required": [
+                  "page",
+                  "kind",
+                  "from",
+                  "to"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "page": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "kind": {
+                    "const": "pen"
+                  },
+                  "points": {
+                    "type": "array",
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "number"
+                      },
+                      "minItems": 2,
+                      "maxItems": 2
+                    },
+                    "minItems": 2,
+                    "maxItems": 20000
+                  }
+                },
+                "required": [
+                  "page",
+                  "kind",
+                  "points"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "page": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "kind": {
+                    "const": "text"
+                  },
+                  "at": {
+                    "type": "array",
+                    "items": {
+                      "type": "number"
+                    },
+                    "minItems": 2,
+                    "maxItems": 2
+                  },
+                  "text": {
+                    "type": "string",
+                    "description": "可打印 ASCII；Unicode 文字请传 PNG 外观。"
+                  },
+                  "size": {
+                    "type": "number",
+                    "minimum": 4,
+                    "maximum": 144
+                  }
+                },
+                "required": [
+                  "page",
+                  "kind",
+                  "at",
+                  "text"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "page": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "kind": {
+                    "const": "png"
+                  },
+                  "pngBase64": {
+                    "type": "string",
+                    "description": "透明 PNG 的 Base64 内容，不含 data: 前缀。"
+                  },
+                  "matrix": {
+                    "type": "array",
+                    "items": {
+                      "type": "number"
+                    },
+                    "minItems": 6,
+                    "maxItems": 6
+                  }
+                },
+                "required": [
+                  "page",
+                  "kind",
+                  "pngBase64",
+                  "matrix"
+                ],
+                "additionalProperties": false
+              }
+            ]
+          },
+          "minItems": 1,
+          "maxItems": 1000
+        },
+        "output_path": {
+          "type": "string",
+          "description": "工作区内已有目录下的新 .pdf 文件。"
+        },
+        "overwrite": {
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "required": [
+        "path",
+        "annotations",
+        "output_path"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "pdf__render_pages",
+    "description": "调用本机 pdftoppm 按页渲染 PNG；将返回的工作区路径交给 view_image。",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string",
+          "description": "工作区内的 .pdf 文件，建议使用相对路径。"
+        },
+        "pages": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "minItems": 1,
+          "maxItems": 6,
+          "uniqueItems": true
+        },
+        "output_dir": {
+          "type": "string",
+          "description": "保存 PNG 的工作区目录，可以新建。"
+        },
+        "dpi": {
+          "type": "integer",
+          "minimum": 36,
+          "maximum": 300,
+          "default": 150
+        },
+        "overwrite": {
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "required": [
+        "path",
+        "pages",
+        "output_dir"
+      ],
+      "additionalProperties": false
+    }
+  }
+]

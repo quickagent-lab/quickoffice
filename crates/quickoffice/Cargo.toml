@@ -1,0 +1,27 @@
+[package]
+name = "quickoffice"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+description = "Pure-Rust, zero-Office/LibreOffice/Python AI Word, Excel, PowerPoint & PDF engine (MCP + CLI + JS-VM)"
+
+[[bin]]
+name = "quickoffice"
+path = "src/main.rs"
+
+[dependencies]
+anyhow = "1.0"
+base64 = "0.22"
+excel-editor-engine = { path = "../excel-server" }
+qa-agent-vm = { path = "../qa-agent-vm" }
+rust-docx = { path = "../word-server" }
+rust-pdf = { path = "../pdf-server" }
+rust-pptx = { path = "../ppt-server" }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+
+[dev-dependencies]
+tempfile = "3"

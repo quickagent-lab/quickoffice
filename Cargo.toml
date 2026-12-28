@@ -1,0 +1,29 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/word-server",
+    "crates/excel-server",
+    "crates/ppt-server",
+    "crates/ppt-font-server",
+    "crates/pdf-server",
+    "crates/qa-agent-vm",
+    "crates/quickoffice",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+authors = ["hahaliangchen <https://github.com/hahaliangchen>"]
+license = "Apache-2.0"
+repository = "https://github.com/quickagent-lab/quickoffice"
+homepage = "https://github.com/quickagent-lab/quickoffice"
+
+[workspace.dependencies]
+anyhow = "1"
+axum = "0.8"
+base64 = "0.22"
+fontdb = "0.23"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tempfile = "3"
+tower-http = { version = "0.6", features = ["cors"] }

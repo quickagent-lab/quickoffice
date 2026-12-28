@@ -1,0 +1,16 @@
+{
+  "name": "quickoffice",
+  "version": "0.1.0",
+  "description": "Pure-Rust, zero-Office/LibreOffice AI Word/Excel/PPT/PDF MCP plugin",
+  "repository": "https://github.com/quickagent-lab/quickoffice",
+  "license": "Apache-2.0",
+  "skills": [
+    "skills/quickoffice"
+  ],
+  "mcpServers": {
+    "quickoffice": {
+      "command": "quickoffice",
+      "args": ["mcp"]
+    }
+  }
+}

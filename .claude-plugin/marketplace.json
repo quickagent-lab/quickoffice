@@ -1,0 +1,16 @@
+{
+  "name": "quickoffice-marketplace",
+  "owner": {
+    "name": "QuickAgent Lab",
+    "url": "https://github.com/quickagent-lab"
+  },
+  "plugins": [
+    {
+      "name": "quickoffice",
+      "source": "./",
+      "description": "Pure-Rust, zero-Office/LibreOffice AI Word/Excel/PPT/PDF MCP plugin with embedded JS-VM",
+      "version": "0.1.0",
+      "keywords": ["office", "docx", "xlsx", "pptx", "pdf", "word", "excel", "powerpoint", "libreoffice-alternative", "mcp"]
+    }
+  ]
+}

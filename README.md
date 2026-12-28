@@ -1,2 +1,150 @@
-# quickoffice
-纯 Rust 零 Office/LibreOffice/Python 的 AI 办公文档引擎：Word/Excel/PPT/PDF 全能读写·SVG直编原生PPTX·支持 Claude/Cursor/Codex/DeepSeek MCP | Pure-Rust, zero-Office AI Word/Excel/PPT/PDF engine (MCP + CLI + JS-VM)
+<h1 align="center">QuickOffice</h1>
+
+<p align="center">
+  <strong>Pure-Rust, Zero-Office / Zero-LibreOffice / Zero-Python AI Document Engine</strong><br/>
+  Let Claude Code, Cursor, Codex, Trae, DeepSeek, or any MCP agent read, edit, format, and generate native <strong>Word (<code>.docx</code>)</strong>, <strong>Excel (<code>.xlsx</code>)</strong>, <strong>PowerPoint (<code>.pptx</code>, with SVG-to-PPTX)</strong>, and <strong>PDF (<code>.pdf</code>)</strong> files — in a single native binary.
+</p>
+
+<p align="center">
+  <a href="README.md"><strong>English</strong></a> ·
+  <a href="README.zh-CN.md">简体中文</a> ·
+  <a href="skills/quickoffice/SKILL.md">AI Office Playbook</a> ·
+  <a href="examples/">JS Examples</a> ·
+  <a href="https://github.com/quickagent-lab/quickoffice/releases">Releases</a>
+</p>
+
+<p align="center">
+  <img alt="Rust" src="https://img.shields.io/badge/Rust-100%25%20Pure%20Native-orange?logo=rust">
+  <img alt="Zero LibreOffice" src="https://img.shields.io/badge/LibreOffice%20%2F%20Python-Zero%20Dependency-10b981">
+  <img alt="Formats" src="https://img.shields.io/badge/Formats-DOCX%20%C2%B7%20XLSX%20%C2%B7%20PPTX%20%C2%B7%20PDF-6366f1">
+  <img alt="MCP" src="https://img.shields.io/badge/Protocol-MCP%20%2B%20CLI%20%2B%20JS--VM-0ea5b7">
+  <img alt="License" src="https://img.shields.io/badge/License-Apache--2.0-blue">
+</p>
+
+---
+
+## Why QuickOffice?
+
+Most AI "office" integrations either require installing 1 GB+ of LibreOffice / MS Office, break formatting with fragile Python scripts (`python-docx` / `openpyxl` / `python-pptx`), or output dead Markdown that humans still have to reformat by hand.
+
+**QuickOffice** packs four pure-Rust native document engines + a resumable JS-VM into **one zero-dependency binary**:
+
+| Capability | Traditional Python / LibreOffice Scripts | **QuickOffice (Pure Rust)** |
+| --- | --- | --- |
+| **Runtime Dependencies** | Python + venv + LibreOffice + fragile COM/UNO bridges | **Single native binary** (Windows / macOS / Linux), zero Python, zero Office/LibreOffice |
+| **Word (`.docx`)** | Overwrites whole file, destroys styles/tables/comments | **Surgical block & table editing**: outline, block replace/insert/delete, formatting, page setup, TOC, comments, images |
+| **Excel (`.xlsx`)** | Separate read/write hacks, stale formula caches | **Live formula recalculation**, range read/write, styling, sorting, fill-down, search/replace, auto-fit columns, multi-sheet ops |
+| **PowerPoint (`.pptx`)** | Ugly default boxes or uneditable raster PNG slides | **Signature SVG → Native Editable PPTX compiler (`ppt__compose_svg`)** + full shape/table/theme/slide editing |
+| **PDF (`.pdf`)** | Heavy external tools (`pdftk` / `poppler` / `ghostscript`) | **Pure-Rust inspect, text search, merge, split, rotate/delete, annotations, watermarks, page numbers & metadata** |
+| **Cross-Document Pipelines** | 25+ back-and-forth LLM calls across 4 separate MCP servers | **Embedded Rust JS-VM (`quickoffice_run_js`)**: read Excel → compute KPIs → build Word + PPTX + PDF in **1 turn** |
+
+---
+
+## 10-Second Install
+
+### macOS / Linux (One-Line Installer)
+```bash
+curl -fsSL https://raw.githubusercontent.com/quickagent-lab/quickoffice/main/scripts/install.sh | sh
+```
+
+### Windows (PowerShell)
+```powershell
+irm https://raw.githubusercontent.com/quickagent-lab/quickoffice/main/scripts/install.ps1 | iex
+```
+
+### Homebrew (macOS / Linux)
+```bash
+brew install --HEAD quickagent-lab/quickoffice/quickoffice
+```
+
+### Build from Source (Rust `edition 2024`)
+```bash
+cargo install --git https://github.com/quickagent-lab/quickoffice.git quickoffice
+```
+
+---
+
+## Plug Into Your AI Agent
+
+QuickOffice ships native plugin manifests for **Claude Code**, **Cursor**, **OpenAI Codex**, **Trae**, and **Antigravity** (`.claude-plugin`, `.cursor-plugin`, `.codex-plugin`, `.agents/plugins`, `.trae/mcp.json`).
+
+### Claude Code
+```bash
+claude mcp add quickoffice -- quickoffice mcp
+```
+
+### Cursor / Trae / Windsurf / Cline / Antigravity (`mcp.json`)
+```json
+{
+  "mcpServers": {
+    "quickoffice": {
+      "command": "quickoffice",
+      "args": ["mcp"]
+    }
+  }
+}
+```
+
+### OpenAI Codex (`~/.codex/config.toml`)
+```toml
+[mcp_servers.quickoffice]
+command = "quickoffice"
+args = ["mcp"]
+```
+
+---
+
+## 1-Turn Cross-Document Automation via Embedded JS-VM
+
+With **`quickoffice_run_js`**, your AI can read an Excel sheet, compute metrics, write a formatted Word report, and compile an SVG presentation into a **native editable `.pptx`** in a single tool call:
+
+```js
+// 1. Read live Excel data (formulas auto-recalculated!)
+const sheet = excel.read_range({ path: "FY2026_Financials.xlsx", sheet: "Summary", range: "A1:D6" });
+
+// 2. Write a native Word report
+word.create_docx({
+  path: "FY2026_Report.docx",
+  title: "FY2026 Financial Summary",
+  blocks: [
+    { id: "h1", type: "heading", level: 1, runs: [{ text: "FY2026 Financial Summary" }] },
+    { id: "p1", type: "paragraph", runs: [{ text: "All tables reconciled directly from FY2026_Financials.xlsx." }] }
+  ]
+});
+
+// 3. Compile SVG directly into native editable PowerPoint shapes & text!
+ppt.compose_svg({
+  path: "FY2026_Deck.pptx",
+  mode: "create",
+  slides: [{
+    svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720"><rect x="0" y="0" width="1280" height="720" fill="#0f172a"/><text x="80" y="160" font-size="48" font-weight="bold" fill="#f8fafc">FY2026 Review</text></svg>'
+  }]
+});
+```
+
+---
+
+## CLI Usage
+
+```bash
+# Run a cross-document JS pipeline (generates .xlsx + .docx + .pptx in < 50ms)
+quickoffice run examples/quarterly_pack.js --workspace ./out
+
+# Inspect any .docx, .xlsx, .pptx, or .pdf as structured JSON
+quickoffice inspect out/FY2026_Deck.pptx --workspace .
+
+# Call any of the 50+ office tools directly from shell/CI
+quickoffice call pdf__merge '{"paths":["a.pdf","b.pdf"],"output_path":"merged.pdf"}'
+```
+
+---
+
+## Need Live Visual Document Editing?
+
+QuickOffice is extracted directly from [**QuickAgent**](https://github.com/quickagent-lab/quickagent) — our pure-Rust, zero-Electron AI-native desktop workspace. Open any `.docx`, `.xlsx`, `.pptx`, or `.pdf` in **QuickAgent Desktop** for real-time visual co-editing side-by-side with AI agents.
+
+---
+
+## License
+
+Licensed under the [Apache License 2.0](LICENSE).
