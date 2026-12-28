@@ -17,7 +17,7 @@ const INPUT: usize = 1024 * 1024 + 1;
 const OUTPUT: usize = 200 * 1024;
 const PAGE: usize = OUTPUT - 4096;
 const MAX_FILE: u64 = 64 * 1024 * 1024;
-pub const TOOLS: [&str; 16] = [
+pub const TOOLS: [&str; 17] = [
     "word__get_outline",
     "word__read_blocks",
     "word__replace_block",
@@ -34,6 +34,7 @@ pub const TOOLS: [&str; 16] = [
     "word__apply_preset_style",
     "word__manage_comments",
     "word__insert_toc",
+    "word__export_typeset_pdf",
 ];
 
 pub fn call(name: &str, workspace_root: &str, arguments: Value) -> Result<Value> {
@@ -230,6 +231,8 @@ struct ModifyTable {
     values: Option<Vec<String>>,
     shading: Option<String>,
     col_span: Option<u8>,
+    #[serde(default)]
+    valign: Option<String>,
 }
 #[derive(Deserialize)]
 struct ApplyPresetStyleArgs {
@@ -255,6 +258,8 @@ struct InsertImage {
     after_block_id: Option<String>,
     width_px: Option<f64>,
     alt: Option<String>,
+    #[serde(default)]
+    align: Option<Align>,
 }
 #[derive(Deserialize)]
 struct FocusView {
@@ -456,6 +461,9 @@ fn runs(old: &[Run], text: Option<String>, runs: Option<Vec<Run>>) -> Result<Vec
     }
 }
 fn invoke(name: &str, root: &Path, v: &Value) -> Result<Value> {
+    if name == "word__export_typeset_pdf" {
+        return crate::typeset::run_export_tool(root, v);
+    }
     let PathArg { path } = args(v)?;
     let file = safe_path(root, &path, name == "word__create_docx")?;
     if name == "word__create_docx" {
@@ -828,6 +836,7 @@ fn invoke(name: &str, root: &Path, v: &Value) -> Result<Value> {
                             }],
                             shading: None,
                             col_span: None,
+                            valign: Default::default(),
                         });
                     }
                     if let Block::Table { rows, .. } = &mut d.blocks[idx] {
@@ -869,6 +878,7 @@ fn invoke(name: &str, root: &Path, v: &Value) -> Result<Value> {
                                     }],
                                     shading: None,
                                     col_span: None,
+                            valign: Default::default(),
                                 },
                             );
                         }
@@ -907,6 +917,23 @@ fn invoke(name: &str, root: &Path, v: &Value) -> Result<Value> {
                             .and_then(|row| row.cells.get_mut(c))
                             .context("cell out of range")?;
                         cell.col_span = a.col_span.filter(|&n| n > 1);
+                    }
+                }
+                "set_valign" => {
+                    let r = a.row.context("row index required")?;
+                    let c = a.col.context("col index required")?;
+                    let v = match a.valign.as_deref().map(|s| s.trim().to_ascii_lowercase()).as_deref() {
+                        Some("top") => crate::ast::VAlign::Top,
+                        Some("center") | None => crate::ast::VAlign::Center,
+                        Some("bottom") => crate::ast::VAlign::Bottom,
+                        Some(other) => bail!("invalid valign: {other}"),
+                    };
+                    if let Block::Table { rows, .. } = &mut d.blocks[idx] {
+                        let cell = rows
+                            .get_mut(r)
+                            .and_then(|row| row.cells.get_mut(c))
+                            .context("cell out of range")?;
+                        cell.valign = v;
                     }
                 }
                 other => bail!("unsupported table operation: {other}"),
@@ -965,6 +992,7 @@ fn invoke(name: &str, root: &Path, v: &Value) -> Result<Value> {
                     width_px,
                     height_px,
                     alt,
+                    align: Some(a.align.unwrap_or(Align::Center)),
                 },
             );
             save(&file, &d, true)?;

@@ -80,6 +80,54 @@ async fn apply(Json(mut r): Json<Replace>) -> Result<impl IntoResponse, Error> {
     .await?;
     Ok(Json(json!({"doc":doc,"matches":count})))
 }
+async fn export_pdf(Json(body): Json<serde_json::Value>) -> Result<Response, Error> {
+    let (data, engine, pages) = work(move || {
+        let mut args: crate::typeset::ExportTypesetArgs = serde_json::from_value(body)?;
+        let mut doc = if let Some(d) = args.document.take() {
+            d
+        } else {
+            Document {
+                title: args.title.clone().unwrap_or_else(|| Document::default().title),
+                blocks: std::mem::take(&mut args.blocks),
+                ..Document::default()
+            }
+        };
+        doc.preserved_package_base64 = None;
+        let engine = match args.engine {
+            crate::typeset::EngineSelection::Typst => crate::typeset::Engine::Typst,
+            _ => crate::typeset::Engine::Latex,
+        };
+        let opts = crate::typeset::RenderOptions {
+            profile: args.profile,
+            style: args.style.normalized(),
+            include_toc: args.include_toc,
+            extra_blocks: args.extra_blocks.clone(),
+        };
+        let res = crate::typeset::render_pdf_bytes(
+            &doc,
+            &opts.extra_blocks,
+            &opts,
+            engine,
+            args.timeout_seconds,
+        )?;
+        Ok((res.pdf_bytes, engine.as_str(), res.page_count))
+    })
+    .await?;
+    let mut builder = Response::builder()
+        .status(StatusCode::OK)
+        .header(header::CONTENT_TYPE, "application/pdf")
+        .header(
+            header::CONTENT_DISPOSITION,
+            "attachment; filename=\"document.pdf\"",
+        )
+        .header("x-typeset-engine", engine);
+    if let Some(p) = pages {
+        builder = builder.header("x-page-count", p.to_string());
+    }
+    Ok(builder
+        .body(axum::body::Body::from(data))
+        .unwrap_or_else(|_| StatusCode::INTERNAL_SERVER_ERROR.into_response()))
+}
 async fn fonts() -> Json<Vec<String>> {
     let names = tokio::task::spawn_blocking(|| {
         let mut db = fontdb::Database::new();
@@ -102,6 +150,7 @@ pub fn router() -> Router {
         )
         .route("/api/docx/parse", post(parse))
         .route("/api/docx/export", post(export))
+        .route("/api/docx/export_pdf", post(export_pdf))
         .route("/api/docx/create", post(create))
         .route("/api/docx/apply", post(apply))
         .route("/api/apply", post(apply))

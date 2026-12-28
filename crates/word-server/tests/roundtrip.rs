@@ -73,11 +73,12 @@ fn sample() -> Document {
                         id: format!("cell{r}{c}"),
                         blocks: vec![para(&format!("p{r}{c}"), "单元格")],
                         shading: None,
-                        col_span: None,
+                        col_span: None, valign: Default::default(),
                     })
                     .collect(),
             })
             .collect(),
+        keep_together: None,
     });
     doc.media.insert("logo".into(),Media{mime:"image/png".into(),data_base64:"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a3woAAAAASUVORK5CYII=".into()});
     doc.blocks.push(Block::Image {
@@ -86,6 +87,7 @@ fn sample() -> Document {
         width_px: 96.125,
         height_px: 64.5,
         alt: "图片 <示例>".into(),
+        align: None,
     });
     doc.blocks.push(Block::PageBreak { id: "br".into() });
     doc
@@ -545,4 +547,122 @@ fn modern_ooxml_comments_presets_toc_and_rich_styles_roundtrip() {
     let h4 = parsed.blocks.iter().find(|b| b.id() == "h4").unwrap();
     assert_eq!(h4.runs().unwrap()[0].vert_align.as_deref(), Some("superscript"));
     assert_eq!(h4.runs().unwrap()[0].link.as_deref(), Some("https://example.com"));
+}
+
+#[test]
+fn table_keep_together_roundtrip_and_patch() {
+    let mut doc = sample();
+    if let Some(Block::Table { keep_together, .. }) = doc.blocks.iter_mut().find(|b| b.id() == "tbl") {
+        *keep_together = Some(false);
+    }
+    let bytes = export(&doc).unwrap();
+    let mut parsed = parse(&bytes).unwrap();
+    assert!(matches!(
+        parsed.blocks.iter().find(|b| b.id() == "tbl"),
+        Some(Block::Table { keep_together: Some(false), .. })
+    ));
+
+    if let Some(Block::Table { keep_together, .. }) = parsed.blocks.iter_mut().find(|b| b.id() == "tbl") {
+        *keep_together = Some(true);
+    }
+    let patched = export(&parsed).unwrap();
+    let mut reparsed = parse(&patched).unwrap();
+    assert!(matches!(
+        reparsed.blocks.iter().find(|b| b.id() == "tbl"),
+        Some(Block::Table { keep_together: Some(true), .. })
+    ));
+
+    if let Some(Block::Table { keep_together, .. }) = reparsed.blocks.iter_mut().find(|b| b.id() == "tbl") {
+        *keep_together = None;
+    }
+    let cleared = export(&reparsed).unwrap();
+    let reparsed2 = parse(&cleared).unwrap();
+    assert!(matches!(
+        reparsed2.blocks.iter().find(|b| b.id() == "tbl"),
+        Some(Block::Table { keep_together: None, .. })
+    ));
+}
+#[test]
+fn table_cells_default_v_align_center_in_ooxml() {
+    let mut doc = sample();
+    if let Some(Block::Table { rows, .. }) = doc.blocks.iter_mut().find(|b| b.id() == "tbl") {
+        rows[0].cells[0].shading = Some("#EFF6FF".into());
+    }
+    let bytes = export(&doc).unwrap();
+    let parts = package::read(&bytes).unwrap();
+    let xml = String::from_utf8(parts["word/document.xml"].clone()).unwrap();
+    let vcount = xml.matches("<w:vAlign w:val=\"center\"/>").count();
+    let tcount = doc.blocks.iter().map(|b| match b {
+        Block::Table { rows, .. } => rows.iter().map(|r| r.cells.len()).sum::<usize>(),
+        _ => 0,
+    }).sum::<usize>();
+    assert_eq!(vcount, tcount, "every table cell gets vAlign center");
+
+    let tcpr_start = xml.find("<w:tcPr>").unwrap();
+    let tcpr_end = xml[tcpr_start..].find("</w:tcPr>").unwrap() + tcpr_start;
+    let seg = &xml[tcpr_start..=tcpr_end];
+    assert!(seg.find("<w:shd").unwrap() < seg.find("<w:vAlign").unwrap(), "{seg}");
+
+    let parsed = parse(&bytes).unwrap();
+    assert_eq!(parsed.blocks, doc.blocks);
+}
+
+#[test]
+fn table_valign_explicit_top_bottom_roundtrip_and_patch() {
+    let mut doc = sample();
+    if let Some(Block::Table { rows, .. }) = doc.blocks.iter_mut().find(|b| b.id() == "tbl") {
+        rows[0].cells[0].valign = rust_docx::ast::VAlign::Top;
+        rows[0].cells[1].valign = rust_docx::ast::VAlign::Bottom;
+        rows[0].cells[2].valign = rust_docx::ast::VAlign::Center;
+    }
+    let bytes = export(&doc).unwrap();
+    let parts = package::read(&bytes).unwrap();
+    let xml = String::from_utf8(parts["word/document.xml"].clone()).unwrap();
+    assert!(xml.contains("<w:vAlign w:val=\"top\"/>"));
+    assert!(xml.contains("<w:vAlign w:val=\"bottom\"/>"));
+    assert!(xml.contains("<w:vAlign w:val=\"center\"/>"));
+
+    let mut parsed = parse(&bytes).unwrap();
+    assert_eq!(parsed.blocks, doc.blocks);
+
+    if let Some(Block::Table { rows, .. }) = parsed.blocks.iter_mut().find(|b| b.id() == "tbl") {
+        rows[0].cells[0].valign = rust_docx::ast::VAlign::Bottom;
+    }
+    let patched = export(&parsed).unwrap();
+    let reparsed = parse(&patched).unwrap();
+    assert_eq!(reparsed.blocks, parsed.blocks);
+
+    let cj: rust_docx::ast::Cell = serde_json::from_value(json!({
+        "id": "cj", "blocks": [], "valign": "bottom"
+    })).unwrap();
+    assert_eq!(cj.valign, rust_docx::ast::VAlign::Bottom);
+    let cj_val = serde_json::to_value(&cj).unwrap();
+    assert_eq!(cj_val.get("valign").and_then(|v| v.as_str()), Some("bottom"));
+}
+
+#[test]
+fn toc_block_ooxml_roundtrip_and_patch() {
+    let mut doc = sample();
+    doc.blocks.insert(2, Block::Toc {
+        id: "tocx".into(),
+        title: Some("目录".into()),
+        depth: Some(2),
+        page_break_after: Some(false),
+    });
+    let bytes = export(&doc).unwrap();
+    let mut parsed = parse(&bytes).unwrap();
+    assert_eq!(without_package(parsed.clone()), doc);
+
+    let mut found = false;
+    for b in &mut parsed.blocks {
+        if let Block::Toc { page_break_after, title, .. } = b {
+            *page_break_after = Some(true);
+            *title = Some("目  录".into());
+            found = true;
+        }
+    }
+    assert!(found);
+    let patched = export(&parsed).unwrap();
+    let reparsed = parse(&patched).unwrap();
+    assert_eq!(without_package(reparsed), without_package(parsed));
 }

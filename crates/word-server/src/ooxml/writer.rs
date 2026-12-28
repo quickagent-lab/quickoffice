@@ -3,7 +3,7 @@ use super::{
     reader::{decode, direct_editable_run},
     *,
 };
-use crate::ast::{Block, BlockStyle, Cell, Document, Media, Page, Row, Run};
+use crate::ast::{Align, Block, BlockStyle, Cell, Document, Media, Page, Row, Run};
 use anyhow::{Context, Result, bail, ensure};
 use base64::{Engine, engine::general_purpose::STANDARD};
 use std::{
@@ -486,6 +486,10 @@ fn p_properties(
             let fl_twips = (chars * 240.0).round().clamp(24.0, 4800.0) as u32;
             ind_attrs += &format!(r#" w:firstLine="{fl_twips}" w:firstLineChars="{fl_chars}""#);
         }
+        if let Some(all_flag) = style.first_line_indent_all {
+            let flag_s = if all_flag { "1" } else { "0" };
+            ind_attrs += &format!(r#" de:firstLineIndentAll="{flag_s}""#);
+        }
         if !ind_attrs.is_empty() {
             props.push(("ind", format!(r#"<w:ind{ind_attrs}/>"#)));
         }
@@ -604,9 +608,16 @@ fn render_run(r: &Run) -> Result<String> {
 fn render_block(b: &Block, style: Option<&BlockStyle>, ctx: &mut Writer) -> Result<String> {
     let id = esc(b.id());
     Ok(match b {
-        Block::Table { rows, .. } => {
+        Block::Table {
+            rows, keep_together, ..
+        } => {
+            let kt_attr = match keep_together {
+                Some(true) => r#" de:keepTogether="1""#,
+                Some(false) => r#" de:keepTogether="0""#,
+                None => "",
+            };
             let mut tbl = format!(
-                r#"<w:tbl de:id="{id}"><w:tblPr><w:tblW w:w="0" w:type="auto"/><w:tblBorders><w:top w:val="single"/><w:left w:val="single"/><w:bottom w:val="single"/><w:right w:val="single"/><w:insideH w:val="single"/><w:insideV w:val="single"/></w:tblBorders></w:tblPr>{}"#,
+                r#"<w:tbl de:id="{id}"{kt_attr}><w:tblPr><w:tblW w:w="0" w:type="auto"/><w:tblBorders><w:top w:val="single"/><w:left w:val="single"/><w:bottom w:val="single"/><w:right w:val="single"/><w:insideH w:val="single"/><w:insideV w:val="single"/></w:tblBorders></w:tblPr>{}"#,
                 grid(rows)
             );
             for row in rows {
@@ -619,6 +630,7 @@ fn render_block(b: &Block, style: Option<&BlockStyle>, ctx: &mut Writer) -> Resu
             width_px,
             height_px,
             alt,
+            align,
             ..
         } => {
             let rel = ctx
@@ -636,12 +648,38 @@ fn render_block(b: &Block, style: Option<&BlockStyle>, ctx: &mut Writer) -> Resu
             let drawing = ctx.drawing_id;
             let alt = esc(alt);
             let media = esc(media_id);
+            let ppr = match align {
+                Some(a) => {
+                    let jc = if *a == Align::Justify { "center" } else { a.xml() };
+                    format!(r#"<w:pPr><w:jc w:val="{jc}"/></w:pPr>"#)
+                }
+                None => String::new(),
+            };
             format!(
-                r#"<w:p de:id="{id}" de:mediaId="{media}" de:widthPx="{width_px}" de:heightPx="{height_px}"><w:r><w:drawing><wp:inline><wp:extent cx="{cx}" cy="{cy}"/><wp:docPr id="{drawing}" name="Picture {drawing}" descr="{alt}"/><a:graphic><a:graphicData uri="{PIC}"><pic:pic><pic:nvPicPr><pic:cNvPr id="0" name="Picture"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="{rel}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="{cx}" cy="{cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>"#
+                r#"<w:p de:id="{id}" de:mediaId="{media}" de:widthPx="{width_px}" de:heightPx="{height_px}">{ppr}<w:r><w:drawing><wp:inline><wp:extent cx="{cx}" cy="{cy}"/><wp:docPr id="{drawing}" name="Picture {drawing}" descr="{alt}"/><a:graphic><a:graphicData uri="{PIC}"><pic:pic><pic:nvPicPr><pic:cNvPr id="0" name="Picture"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="{rel}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="{cx}" cy="{cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>"#
             )
         }
         Block::PageBreak { .. } => {
             format!(r#"<w:p de:id="{id}"><w:r><w:br w:type="page"/></w:r></w:p>"#)
+        }
+        Block::Toc {
+            title,
+            depth,
+            page_break_after,
+            ..
+        } => {
+            let t_attr = title
+                .as_deref()
+                .map(|t| format!(r#" de:tocTitle="{}""#, esc(t)))
+                .unwrap_or_default();
+            let d_attr = depth
+                .map(|d| format!(r#" de:tocDepth="{d}""#))
+                .unwrap_or_default();
+            let pb_attr = page_break_after
+                .map(|b| format!(r#" de:tocPageBreak="{}""#, if b { "1" } else { "0" }))
+                .unwrap_or_default();
+            let label = esc(title.as_deref().unwrap_or("目录"));
+            format!(r#"<w:p de:id="{id}" de:toc="1"{t_attr}{d_attr}{pb_attr}><w:r><w:t>{label}</w:t></w:r></w:p>"#)
         }
         _ => {
             let mut p = format!(
@@ -679,11 +717,8 @@ fn cell_pr_xml(c: &Cell) -> String {
     {
         inner += &format!(r#"<w:shd w:val="clear" w:color="auto" w:fill="{hex}"/>"#);
     }
-    if inner.is_empty() {
-        String::new()
-    } else {
-        format!("<w:tcPr>{inner}</w:tcPr>")
-    }
+    inner += &format!(r#"<w:vAlign w:val="{}"/>"#, c.valign.xml());
+    format!("<w:tcPr>{inner}</w:tcPr>")
 }
 fn render_cell(c: &Cell, ctx: &mut Writer) -> Result<String> {
     let mut out = format!(r#"<w:tc de:id="{}">{}"#, esc(&c.id), cell_pr_xml(c));
@@ -703,7 +738,18 @@ fn patch_block(
     ctx: &mut Writer,
 ) -> Result<String> {
     match (old, new) {
-        (Block::Table { rows: before, .. }, Block::Table { rows: after, .. }) => {
+        (
+            Block::Table {
+                rows: before,
+                keep_together: before_keep,
+                ..
+            },
+            Block::Table {
+                rows: after,
+                keep_together: after_keep,
+                ..
+            },
+        ) => {
             let cols = |rows: &[Row]| rows.iter().map(|r| r.cells.len()).max();
             if before
                 .iter()
@@ -740,12 +786,17 @@ fn patch_block(
                     children.insert(0, (None, grid(after)));
                 }
             }
-            container(
+            let out = container(
                 raw,
                 n,
                 Some(new.id()),
                 weave(raw, inner(raw, n)?, tracked, children, None),
-            )
+            )?;
+            if before_keep != after_keep {
+                Ok(patch_table_keep(&out, *after_keep))
+            } else {
+                Ok(out)
+            }
         }
         _ if old.runs().is_some() && new.runs().is_some() => {
             patch_paragraph(raw, n, old, new, old_style, new_style, ctx)
@@ -759,6 +810,47 @@ fn patch_block(
         }
     }
 }
+fn patch_table_keep(xml: &str, value: Option<bool>) -> String {
+    let wrapper_open = format!(r#"<root xmlns:w="{W}" xmlns:de="{DE}">"#);
+    let plen = wrapper_open.len();
+    let wrapped = format!("{wrapper_open}{xml}</root>");
+    let Ok(parsed) = roxmltree::Document::parse(&wrapped) else {
+        return xml.to_string();
+    };
+    let Some(n) = parsed.root_element().children().find(|c| c.is_element()) else {
+        return xml.to_string();
+    };
+    let span = (n.range().start - plen)..(n.range().end - plen);
+    let attr = n
+        .attributes()
+        .find(|a| a.namespace() == Some(DE) && a.name() == "keepTogether");
+    match (value, attr) {
+        (Some(v), Some(a)) => {
+            let flag = if v { "1" } else { "0" };
+            if a.value() == flag {
+                xml.to_string()
+            } else {
+                let r = a.range_value();
+                apply(xml, span, vec![((r.start - plen)..(r.end - plen), flag.to_string())])
+            }
+        }
+        (Some(v), None) => {
+            let at = name_end(xml, 0);
+            let flag = if v { "1" } else { "0" };
+            apply(xml, span, vec![(at..at, format!(r#" de:keepTogether="{flag}""#))])
+        }
+        (None, Some(a)) => {
+            let mut start = a.range().start - plen;
+            let bytes = xml.as_bytes();
+            while start > 0 && matches!(bytes[start - 1], b' ' | b'\t' | b'\r' | b'\n') {
+                start -= 1;
+            }
+            apply(xml, span, vec![(start..(a.range().end - plen), String::new())])
+        }
+        (None, None) => xml.to_string(),
+    }
+}
+
 fn patch_row(raw: &str, n: Node<'_, '_>, old: &Row, new: &Row, ctx: &mut Writer) -> Result<String> {
     if old == new {
         return Ok(ensure_id(raw, n, &new.id));
@@ -793,7 +885,7 @@ fn patch_cell(
     if old == new {
         return Ok(ensure_id(raw, n, &new.id));
     }
-    if old.shading != new.shading || old.col_span != new.col_span {
+    if old.shading != new.shading || old.col_span != new.col_span || old.valign != new.valign {
         return render_cell(new, ctx);
     }
     let xml_ps = n.children().filter(|&x| w(x, "p")).collect::<Vec<_>>();
