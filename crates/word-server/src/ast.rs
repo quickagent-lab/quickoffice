@@ -51,6 +51,8 @@ pub struct BlockStyle {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub first_line_indent_chars: Option<f64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub first_line_indent_all: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub indent_level: Option<u8>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub space_before_pt: Option<f64>,
@@ -69,6 +71,7 @@ impl BlockStyle {
     pub fn is_empty(&self) -> bool {
         self.line_spacing.is_none()
             && self.first_line_indent_chars.is_none()
+            && self.first_line_indent_all.is_none()
             && self.indent_level.is_none()
             && self.space_before_pt.is_none()
             && self.space_after_pt.is_none()
@@ -184,6 +187,38 @@ pub struct Row {
     pub id: String,
     pub cells: Vec<Cell>,
 }
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "lowercase")]
+pub enum VAlign {
+    Top,
+    #[default]
+    Center,
+    Bottom,
+}
+impl VAlign {
+    pub fn xml(self) -> &'static str {
+        match self {
+            Self::Top => "top",
+            Self::Center => "center",
+            Self::Bottom => "bottom",
+        }
+    }
+    pub fn from_ooxml(s: &str) -> Option<Self> {
+        match s {
+            "top" => Some(Self::Top),
+            "center" | "both" => Some(Self::Center),
+            "bottom" => Some(Self::Bottom),
+            _ => None,
+        }
+    }
+    pub fn typst(self) -> &'static str {
+        match self {
+            Self::Top => "top",
+            Self::Center => "horizon",
+            Self::Bottom => "bottom",
+        }
+    }
+}
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Cell {
@@ -193,6 +228,8 @@ pub struct Cell {
     pub shading: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub col_span: Option<u8>,
+    #[serde(default)]
+    pub valign: VAlign,
 }
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(
@@ -223,6 +260,8 @@ pub enum Block {
     Table {
         id: String,
         rows: Vec<Row>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        keep_together: Option<bool>,
     },
     Image {
         id: String,
@@ -230,9 +269,20 @@ pub enum Block {
         width_px: f64,
         height_px: f64,
         alt: String,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        align: Option<Align>,
     },
     PageBreak {
         id: String,
+    },
+    Toc {
+        id: String,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        title: Option<String>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        depth: Option<u8>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        page_break_after: Option<bool>,
     },
 }
 impl Block {
@@ -243,7 +293,8 @@ impl Block {
             | Self::ListItem { id, .. }
             | Self::Table { id, .. }
             | Self::Image { id, .. }
-            | Self::PageBreak { id } => id,
+            | Self::PageBreak { id }
+            | Self::Toc { id, .. } => id,
         }
     }
     pub fn runs(&self) -> Option<&[Run]> {
@@ -299,6 +350,10 @@ impl Document {
                     ensure!((1..=4).contains(level), "invalid heading level")
                 }
                 Block::ListItem { level, .. } => ensure!(*level < 9, "invalid list level"),
+                Block::Toc { depth, .. } => ensure!(
+                    depth.map(|d| (1..=6).contains(&d)).unwrap_or(true),
+                    "invalid toc depth"
+                ),
                 Block::Image {
                     media_id,
                     width_px,

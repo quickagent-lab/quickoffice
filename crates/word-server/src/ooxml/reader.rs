@@ -106,6 +106,23 @@ impl Reader<'_, '_> {
     fn block(&mut self, n: Node<'_, '_>, fallback: &str) -> Result<Option<Block>> {
         if w(n, "p") {
             let id = self.id(n, fallback);
+            if n.attribute((DE, "toc")) == Some("1") {
+                let title = n.attribute((DE, "tocTitle")).map(str::to_owned);
+                let depth = n
+                    .attribute((DE, "tocDepth"))
+                    .and_then(|v| v.parse::<u8>().ok());
+                let page_break_after = match n.attribute((DE, "tocPageBreak")) {
+                    Some("0") | Some("false") => Some(false),
+                    Some("1") | Some("true") => Some(true),
+                    _ => None,
+                };
+                return Ok(Some(Block::Toc {
+                    id,
+                    title,
+                    depth,
+                    page_break_after,
+                }));
+            }
             let runs = read_runs(n);
             if runs.iter().all(|r| r.text.is_empty()) {
                 if let Some(image) = self.image(n, &id) {
@@ -213,16 +230,29 @@ impl Reader<'_, '_> {
                         .and_then(val)
                         .and_then(|s| s.parse::<u8>().ok())
                         .filter(|v| *v > 1);
+                    let valign = tc_pr
+                        .and_then(|p| child(p, "vAlign"))
+                        .and_then(|n| attr(n, "val"))
+                        .and_then(crate::ast::VAlign::from_ooxml)
+                        .unwrap_or(crate::ast::VAlign::Top);
                     cells.push(Cell {
                         id: cell_id,
                         blocks,
                         shading,
                         col_span,
+                        valign,
                     });
                 }
                 rows.push(Row { id: row_id, cells });
             }
-            return Ok(Some(Block::Table { id, rows }));
+            let keep_together = n
+                .attribute((DE, "keepTogether"))
+                .and_then(|v| match v {
+                    "1" | "true" => Some(true),
+                    "0" | "false" => Some(false),
+                    _ => None,
+                });
+            return Ok(Some(Block::Table { id, rows, keep_together }));
         }
         Ok(None)
     }
@@ -325,6 +355,10 @@ impl Reader<'_, '_> {
                 .and_then(|s| s.parse().ok())
                 .unwrap_or_else(|| dim("cy")),
             alt,
+            align: child(p, "pPr")
+                .and_then(|pr| child(pr, "jc"))
+                .and_then(val)
+                .map(Align::from),
         })
     }
 }
@@ -547,9 +581,13 @@ fn read_block_style(pr: Option<Node<'_, '_>>) -> Option<BlockStyle> {
         None
     };
     let divider = border_box.is_none() && border_left.is_none() && bot_c.is_some();
+    let first_line_indent_all = ind
+        .and_then(|n| n.attribute((DE, "firstLineIndentAll")))
+        .map(|s| s == "1" || s.eq_ignore_ascii_case("true"));
     let style = BlockStyle {
         line_spacing,
         first_line_indent_chars,
+        first_line_indent_all,
         indent_level,
         space_before_pt,
         space_after_pt,
