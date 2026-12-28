@@ -10,7 +10,7 @@
   <a href="README.zh-CN.md">简体中文</a> ·
   <a href="skills/quickoffice/SKILL.md">AI Office Playbook</a> ·
   <a href="examples/">JS Examples</a> ·
-  <a href="https://github.com/quickagent-lab/quickoffice/releases">Releases</a>
+  <a href="https://github.com/quickagent-lab/quickagent">QuickAgent Desktop</a>
 </p>
 
 <p align="center">
@@ -20,6 +20,16 @@
   <img alt="MCP" src="https://img.shields.io/badge/Protocol-MCP%20%2B%20CLI%20%2B%20JS--VM-0ea5b7">
   <img alt="License" src="https://img.shields.io/badge/License-Apache--2.0-blue">
 </p>
+
+---
+
+### Pure-Rust Document Engines Powering QuickAgent's Native Visual Studios
+
+| Word Studio (`.docx` · `rust-docx`) | Excel Studio (`.xlsx` · `excel-editor-engine`) |
+| :---: | :---: |
+| ![Word Studio](assets/showcase/word_studio.png) | ![Excel Studio](assets/showcase/excel_studio.png) |
+| **PowerPoint Studio (`.pptx` · `rust-pptx` + SVG-to-PPTX)** | **PDF Studio (`.pdf` · `rust-pdf`)** |
+| ![PowerPoint Studio](assets/showcase/ppt_studio.png) | ![PDF Studio](assets/showcase/pdf_studio.png) |
 
 ---
 
@@ -40,26 +50,19 @@ Most AI "office" integrations either require installing 1 GB+ of LibreOffice / M
 
 ---
 
-## 10-Second Install
+## Build & Install (Pure Rust, Zero External Dependencies)
 
-### macOS / Linux (One-Line Installer)
-```bash
-curl -fsSL https://raw.githubusercontent.com/quickagent-lab/quickoffice/main/scripts/install.sh | sh
-```
-
-### Windows (PowerShell)
-```powershell
-irm https://raw.githubusercontent.com/quickagent-lab/quickoffice/main/scripts/install.ps1 | iex
-```
-
-### Homebrew (macOS / Linux)
-```bash
-brew install --HEAD quickagent-lab/quickoffice/quickoffice
-```
-
-### Build from Source (Rust `edition 2024`)
+### Install with Cargo (Recommended)
 ```bash
 cargo install --git https://github.com/quickagent-lab/quickoffice.git quickoffice
+```
+
+### Or Clone & Build Locally
+```bash
+git clone https://github.com/quickagent-lab/quickoffice.git
+cd quickoffice
+cargo build --release --bin quickoffice
+# Binary output: target/release/quickoffice (or target/release/quickoffice.exe on Windows)
 ```
 
 ---

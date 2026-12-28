@@ -10,7 +10,7 @@
   <a href="README.zh-CN.md"><strong>简体中文</strong></a> ·
   <a href="skills/quickoffice/SKILL.md">AI 办公指南</a> ·
   <a href="examples/">JS 跨文档示例</a> ·
-  <a href="https://github.com/quickagent-lab/quickoffice/releases">下载 Release</a>
+  <a href="https://github.com/quickagent-lab/quickagent">QuickAgent 桌面端</a>
 </p>
 
 <p align="center">
@@ -20,6 +20,16 @@
   <img alt="MCP" src="https://img.shields.io/badge/协议-MCP%20%2B%20CLI%20%2B%20JS--VM-0ea5b7">
   <img alt="License" src="https://img.shields.io/badge/License-Apache--2.0-blue">
 </p>
+
+---
+
+### 底层引擎直驱 QuickAgent 原生桌面四大办公工作台
+
+| Word 文档工作台（`.docx` · `rust-docx`） | Excel 表格工作台（`.xlsx` · `excel-editor-engine`） |
+| :---: | :---: |
+| ![Word 文档工作台](assets/showcase/word_studio.png) | ![Excel 表格工作台](assets/showcase/excel_studio.png) |
+| **PPT 演示工作台（`.pptx` · `rust-pptx` + SVG 直编）** | **PDF 阅读与批注工作台（`.pdf` · `rust-pdf`）** |
+| ![PPT 演示工作台](assets/showcase/ppt_studio.png) | ![PDF 阅读与批注工作台](assets/showcase/pdf_studio.png) |
 
 ---
 
@@ -37,26 +47,19 @@
 
 ---
 
-## 10 秒快速安装
+## 构建与安装（纯 Rust 零外部依赖）
 
-### macOS / Linux 一键安装
-```bash
-curl -fsSL https://raw.githubusercontent.com/quickagent-lab/quickoffice/main/scripts/install.sh | sh
-```
-
-### Windows PowerShell 一键安装
-```powershell
-irm https://raw.githubusercontent.com/quickagent-lab/quickoffice/main/scripts/install.ps1 | iex
-```
-
-### Homebrew（macOS / Linux）
-```bash
-brew install --HEAD quickagent-lab/quickoffice/quickoffice
-```
-
-### 源码编译安装（Rust `edition 2024`）
+### 通过 Cargo 一键源码安装（推荐）
 ```bash
 cargo install --git https://github.com/quickagent-lab/quickoffice.git quickoffice
+```
+
+### 或克隆仓库本地构建
+```bash
+git clone https://github.com/quickagent-lab/quickoffice.git
+cd quickoffice
+cargo build --release --bin quickoffice
+# 产物路径：target/release/quickoffice（Windows 为 target/release/quickoffice.exe）
 ```
 
 ---
