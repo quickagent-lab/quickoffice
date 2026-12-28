@@ -37,6 +37,7 @@ fn office_libraries() -> Libraries {
             ("apply_preset_style".into(), "word__apply_preset_style".into()),
             ("manage_comments".into(), "word__manage_comments".into()),
             ("insert_toc".into(), "word__insert_toc".into()),
+            ("export_typeset_pdf".into(), "word__export_typeset_pdf".into()),
         ]),
     );
     libs.insert(

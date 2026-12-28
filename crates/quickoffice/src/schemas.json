@@ -1724,6 +1724,101 @@
     }
   },
   {
+    "name": "word__export_typeset_pdf",
+    "description": "Export a Word (.docx) document or AST to a typeset PDF via Typst (default, ~0.3s) or XeLaTeX, with headers/footers, TOC, watermarks, table valign, and page-break controls.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string",
+          "description": "Workspace-relative path to an existing .docx file."
+        },
+        "document": {
+          "type": "object",
+          "description": "Optional full Word AST document (alternative to path)."
+        },
+        "title": {
+          "type": "string"
+        },
+        "blocks": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "engine": {
+          "type": "string",
+          "enum": [
+            "typst",
+            "latex",
+            "both"
+          ],
+          "default": "typst"
+        },
+        "outputPath": {
+          "type": "string",
+          "description": "Output .pdf path inside workspace."
+        },
+        "outputPrefix": {
+          "type": "string",
+          "description": "Output prefix when engine='both'."
+        },
+        "overwrite": {
+          "type": "boolean",
+          "default": false
+        },
+        "profile": {
+          "type": "string",
+          "enum": [
+            "compat",
+            "pro"
+          ],
+          "default": "compat"
+        },
+        "includeToc": {
+          "type": "boolean",
+          "default": false
+        },
+        "style": {
+          "type": "object",
+          "properties": {
+            "bodyFontSizePt": {
+              "type": "number"
+            },
+            "westernFont": {
+              "type": "string"
+            },
+            "cjkFont": {
+              "type": "string"
+            },
+            "threeLineTables": {
+              "type": "boolean"
+            },
+            "boldCallouts": {
+              "type": "boolean"
+            }
+          }
+        },
+        "extraBlocks": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "keepSources": {
+          "type": "boolean",
+          "default": true
+        },
+        "timeoutSeconds": {
+          "type": "integer",
+          "minimum": 5,
+          "maximum": 600,
+          "default": 60
+        }
+      }
+    }
+  },
+  {
     "name": "excel__inspect",
     "description": "分页查看工作表名称、尺寸、合并数、公式数及前 3 行预览。",
     "inputSchema": {

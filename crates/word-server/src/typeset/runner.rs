@@ -55,6 +55,10 @@ fn configure_no_window(cmd: &mut Command) {
         use std::os::windows::process::CommandExt;
         cmd.creation_flags(0x0800_0000);
     }
+    #[cfg(not(windows))]
+    {
+        let _ = cmd;
+    }
 }
 
 fn tail_of(text: &str, max_chars: usize) -> String {
